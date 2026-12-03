@@ -254,7 +254,7 @@ function frame(now){
  if(!hold){acc+=dt;let n=0;while(acc>=FD&&n<4){stepOnce(true);acc-=FD;n++}if(n===4)acc=0;respawnCheck();scrape=Math.max(0,scrape-dt*1.6)}
  readBody();const p=body.GetPosition(),px=p.GetX(),py=p.GetY(),pz=p.GetZ();
  truck.position.set(px,py,pz);truck.rotationQuaternion.copyFrom(bq);
- for(let i=0;i<4;i++){const t=con.GetWheelWorldTransform(i,UPV,RTV),tr=t.GetTranslation(),q=t.GetRotation?t.GetRotation():t.GetQuaternion();wheels[i].position.set(tr.GetX(),tr.GetY(),tr.GetZ());wheels[i].rotationQuaternion.set(q.GetX(),q.GetY(),q.GetZ(),q.GetW())}
+ for(let i=0;i<4;i++){const t=con.GetWheelWorldTransform(i,UPV,RTV),tr=t.GetTranslation(),q=t.GetQuaternion();wheels[i].position.set(tr.GetX(),tr.GetY(),tr.GetZ());wheels[i].rotationQuaternion.set(q.GetX(),q.GetY(),q.GetZ(),q.GetW())}
  dl.position.set(px+40,py+80,pz+30);dl.setDirectionToTarget(new BABYLON.Vector3(px,py,pz));
  const e=ctrl.GetEngine();T.rpm=e.GetCurrentRPM();const gear=ctrl.GetTransmission().GetCurrentGear();
  const f=rotv(bq,0,0,1),v=body.GetLinearVelocity(),lat=Math.abs(v.GetX()*f[2]-v.GetZ()*f[0]);T.speed=spd;T.slip=hold?0:clamp(lat/(spd+3)*2,0,1);T.scrape=scrape;
@@ -272,7 +272,7 @@ function frame(now){
 }
 gfx();
 prog(100,'Ready');await new Promise(r=>setTimeout(r,250));
-engine.runRenderLoop(()=>{const now=performance.now(),cap=S.fps?1000/S.fps:0;if(cap&&now-last<cap-2)return;last=now;frame(now);scene.render()});
+engine.runRenderLoop(()=>{const now=performance.now(),cap=S.fps?1000/S.fps:0;if(cap&&now-last<cap-2)return;last=now;try{frame(now)}catch(e){if(!frame.err){frame.err=1;console.error('WebNG frame error:',e)}}scene.render()});
 addEventListener('resize',()=>engine.resize());
 $('load').hidden=true;go('menu');
 })();
