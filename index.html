@@ -121,9 +121,9 @@ tree.thinInstanceEnablePicking=false;let tc=0;for(let n=0;n<4000&&tc<200;n++){co
  if(h>9&&h<40&&Math.abs(x-roadX(z))>16){tree.thinInstanceAdd(BABYLON.Matrix.Translation(x,h+3.5,z));tc++}}
 // ---- physics world ----
 prog(50,'Starting physics');
-const set=new J.JoltSettings(),pf=new J.ObjectLayerPairFilterTable(2);pf.EnableCollision(0,1);pf.EnableCollision(1,1);
-const bpi=new J.BroadPhaseLayerInterfaceTable(2,2);bpi.MapObjectToBroadPhaseLayer(0,new J.BroadPhaseLayer(0));bpi.MapObjectToBroadPhaseLayer(1,new J.BroadPhaseLayer(1));
-set.mObjectLayerPairFilter=pf;set.mBroadPhaseLayerInterface=bpi;set.mObjectVsBroadPhaseLayerFilter=new J.ObjectVsBroadPhaseLayerFilterTable(bpi,2,pf,2);
+const set=new J.JoltSettings(),pf=new J.ObjectLayerPairFilterTable(3);pf.EnableCollision(0,1);pf.EnableCollision(1,1);pf.EnableCollision(0,2);pf.EnableCollision(2,2);
+const bpi=new J.BroadPhaseLayerInterfaceTable(3,2);bpi.MapObjectToBroadPhaseLayer(0,new J.BroadPhaseLayer(0));bpi.MapObjectToBroadPhaseLayer(1,new J.BroadPhaseLayer(1));bpi.MapObjectToBroadPhaseLayer(2,new J.BroadPhaseLayer(1));
+set.mObjectLayerPairFilter=pf;set.mBroadPhaseLayerInterface=bpi;set.mObjectVsBroadPhaseLayerFilter=new J.ObjectVsBroadPhaseLayerFilterTable(bpi,2,pf,3);
 const ji=new J.JoltInterface(set);J.destroy(set);const phys=ji.GetPhysicsSystem(),bi=phys.GetBodyInterface();
 {const tris=new J.TriangleList();tris.resize(N*N*2);const f=[0,1,2].map(()=>new J.Float3(0,0,0));let k=0;
  const P=q=>{f[q%3]};const put=(a,b,c)=>{const t=tris.at(k++);[a,b,c].forEach((v,q)=>{f[q].x=gp[v*3];f[q].y=gp[v*3+1];f[q].z=gp[v*3+2];t.set_mV(q,f[q])})};
@@ -147,36 +147,81 @@ vs.mController=cs;const con=new J.VehicleConstraint(body,vs);con.SetVehicleColli
 phys.AddConstraint(con);phys.AddStepListener(new J.VehicleConstraintStepListener(con));
 const ctrl=J.castObject(con.GetController(),J.WheeledVehicleController);
 const UPV=new J.Vec3(0,1,0),RTV=new J.Vec3(1,0,0),ZV=new J.Vec3(0,0,0),RP=new J.RVec3(0,0,0),RQ=new J.Quat(0,0,0,1);
-// ---- truck visual: lofted cross-sections, per-vertex plastic deformation ----
+// ---- truck visual: independent deformable panels ----
 prog(70,'Building the truck');
-const ST=[[-2.7,.93,-.3,.1,.45,.88],[-2.55,.95,-.3,.2,.62,.95],[-.55,.95,-.3,.2,.62,.95],[-.5,.95,-.3,.5,1.35,.8],[.45,.93,-.3,.55,1.35,.78],[.95,.95,-.3,.55,.78,.9],[1,.95,-.3,.45,.72,.9],[2.2,.92,-.3,.4,.62,.85],[2.5,.9,-.25,.3,.5,.8],[2.7,.88,-.3,.15,.3,.75]];
-const ring=s=>{const [z,hw,yb,ym,yt,ht]=s,b=[[-hw*.9,yb],[-hw,ym],[-ht,yt],[ht,yt],[hw,ym],[hw*.9,yb]],o=[];b.forEach((p,i)=>{const q=b[(i+1)%6];o.push(p,[(p[0]+q[0])/2,(p[1]+q[1])/2])});return o.map(p=>[p[0],p[1],z])};
-const rings=[];for(let s=0;s<ST.length-1;s++){const a=ST[s],b=ST[s+1],n=Math.max(1,Math.ceil((b[0]-a[0])/.4));for(let k=0;k<n;k++)rings.push(ring(a.map((v,q)=>lerp(v,b[q],k/n))))}rings.push(ring(ST[ST.length-1]));
-const RN=12,tp=[],tcol=[],ti=[];rings.forEach(r=>r.forEach(p=>{tp.push(...p);tcol.push(...(p[1]<-.2?[.07,.09,.11,1]:[.1,.3,.75,1]))}));
-for(let r=0;r<rings.length-1;r++)for(let j=0;j<RN;j++){const a=r*RN+j,b=r*RN+(j+1)%RN,c=a+RN,d=b+RN;ti.push(a,c,b,b,c,d)}
-[0,rings.length-1].forEach(r=>{const ci=tp.length/3,rr=rings[r];tp.push(0,rr.reduce((s,p)=>s+p[1],0)/RN,rr[0][2]);tcol.push(.1,.3,.75,1);for(let j=0;j<RN;j++)ti.push(ci,r*RN+j,r*RN+(j+1)%RN)});
-const NV=tp.length/3,pos=new Float32Array(tp),nor=new Float32Array(NV*3),disp=new Float32Array(NV);BABYLON.VertexData.ComputeNormals(pos,ti,nor);
-const truck=new BABYLON.Mesh('truck',scene),tv=new BABYLON.VertexData();tv.positions=pos;tv.indices=ti;tv.normals=nor;tv.colors=tcol;tv.applyToMesh(truck,true);
-const paint=mat(C3(1,1,1),.55);paint.specularPower=48;truck.material=paint;truck.rotationQuaternion=new BABYLON.Quaternion();sg.addShadowCaster(truck);
-const glassM=mat(C3(.05,.08,.11),.8);const glass=[];
-const gbox=(w,h,d,x,y,z,rx=0)=>{const g=BABYLON.MeshBuilder.CreateBox('g',{width:w,height:h,depth:d},scene);g.material=glassM;g.parent=truck;g.position.set(x,y,z);g.rotation.x=rx;glass.push(g)};
-gbox(.03,.5,1.1,.945,.93,.15);gbox(.03,.5,1.1,-.945,.93,.15);gbox(1.5,.03,.62,0,1.1,.7,.78);
+const truck=new BABYLON.TransformNode('truck',scene);truck.rotationQuaternion=new BABYLON.Quaternion();
+const paint=mat(C3(1,1,1),.55);paint.specularPower=48;
+const BLUE=[.1,.3,.75],DARK=[.06,.07,.09],GLS=[.04,.07,.1],CHR=[.68,.7,.74],LAMP=[1,.96,.82],RED=[.85,.1,.08];
+let dmgSum=0;const panels=[],dyn=[];
+function box(name,w,h,d,x,y,z,o={}){
+ const seg=o.seg||.28,hf=[w/2,h/2,d/2],sz=[w,h,d],n=sz.map(v=>Math.max(2,Math.round(v/seg))),r=Math.min(.05,w/4,h/4,d/4),P=[],I=[],C=[];
+ for(let a=0;a<3;a++)for(const s of[1,-1]){const u=(a+1)%3,v=(a+2)%3,base=P.length/3;
+  for(let i=0;i<=n[u];i++)for(let j=0;j<=n[v];j++){const p=[0,0,0];p[a]=s*hf[a];p[u]=-hf[u]+sz[u]*i/n[u];p[v]=-hf[v]+sz[v]*j/n[v];
+   const q=p.map((c,k)=>clamp(c,-(hf[k]-r),hf[k]-r)),dl=p.map((c,k)=>c-q[k]),L=Math.hypot(...dl)||1,f=q.map((c,k)=>c+dl[k]/L*r);
+   P.push(...f);C.push(...(o.col?o.col(f[0],f[1],f[2],a,s):BLUE),1)}
+  for(let i=0;i<n[u];i++)for(let j=0;j<n[v];j++){const A=base+i*(n[v]+1)+j,B=A+n[v]+1,E=A+1,D=B+1;I.push(...(s>0?[A,B,E,B,D,E]:[A,E,B,B,E,D]))}}
+ const m=new BABYLON.Mesh(name,scene),vd=new BABYLON.VertexData(),pos=new Float32Array(P),nor=new Float32Array(P.length);BABYLON.VertexData.ComputeNormals(pos,I,nor);
+ vd.positions=pos;vd.indices=I;vd.normals=nor;vd.colors=C;vd.applyToMesh(m,true);m.material=paint;m.parent=truck;m.position.set(x,y,z);sg.addShadowCaster(m);
+ if(o.fixed)return m;
+ panels.push({m,pos,rest:pos.slice(),disp:new Float32Array(P.length/3),nor,I,nv:P.length/3,c:[x,y,z],half:hf.map(v=>Math.max(v,.02)),sum:0,limit:o.limit||1e9,mass:o.mass||25,on:true,body:null});return m}
+const upd=P=>{BABYLON.VertexData.ComputeNormals(P.pos,P.I,P.nor);P.m.updateVerticesData('position',P.pos);P.m.updateVerticesData('normal',P.nor)};
+function dent(dx,dy,dz,en){let bp=null,bi2=0,bd=-9;
+ panels.forEach(P=>{if(!P.on)return;for(let i=0;i<P.nv;i++){const d=(P.c[0]+P.pos[i*3])*dx+(P.c[1]+P.pos[i*3+1])*dy+(P.c[2]+P.pos[i*3+2])*dz;if(d>bd){bd=d;bp=P;bi2=i}}});
+ if(!bp)return;const hx=bp.c[0]+bp.pos[bi2*3],hy=bp.c[1]+bp.pos[bi2*3+1],hz=bp.c[2]+bp.pos[bi2*3+2],R=.6+Math.min(1,en)*.8;
+ panels.slice().forEach(P=>{if(!P.on)return;let ch=0;for(let i=0;i<P.nv;i++){const d=Math.hypot(P.c[0]+P.pos[i*3]-hx,P.c[1]+P.pos[i*3+1]-hy,P.c[2]+P.pos[i*3+2]-hz);if(d>=R)continue;
+  const a=Math.min(Math.min(en*.6,.5)*Math.pow(1-d/R,1.5),.6-P.disp[i]);if(a<=0)continue;
+  P.pos[i*3]-=dx*a+(Math.random()-.5)*.03;P.pos[i*3+1]-=dy*a+(Math.random()-.5)*.03;P.pos[i*3+2]-=dz*a;P.disp[i]+=a;P.sum+=a;dmgSum+=a;ch=1}
+  if(ch){upd(P);if(P.sum>P.limit&&en>.35)detach(P)}})}
+function detach(P){P.on=false;const bp0=body.GetPosition(),o=rotv(bq,...P.c),wx=bp0.GetX()+o[0],wy=bp0.GetY()+o[1],wz=bp0.GetZ()+o[2];
+ const bcs=new J.BodyCreationSettings(new J.BoxShapeSettings(new J.Vec3(...P.half),.01).Create().Get(),new J.RVec3(wx,wy,wz),new J.Quat(bq.x,bq.y,bq.z,bq.w),J.EMotionType_Dynamic,2);
+ bcs.mOverrideMassProperties=J.EOverrideMassProperties_CalculateInertia;bcs.mMassPropertiesOverride.mMass=P.mass;
+ const b=bi.CreateBody(bcs);bi.AddBody(b.GetID(),J.EActivation_Activate);const v=body.GetLinearVelocity();
+ bi.SetLinearVelocity(b.GetID(),new J.Vec3(v.GetX()+(Math.random()-.5)*2,v.GetY()+1.5,v.GetZ()+(Math.random()-.5)*2));
+ const m=P.m;m.parent=null;m.position.set(wx,wy,wz);m.rotationQuaternion=new BABYLON.Quaternion(bq.x,bq.y,bq.z,bq.w);P.body=b;dyn.push({m,b,P});AU.hit(.8,true)}
+function repair(){panels.forEach(P=>{if(!P.on){const k=dyn.findIndex(d=>d.P===P);if(k>=0)dyn.splice(k,1);bi.RemoveBody(P.body.GetID());bi.DestroyBody(P.body.GetID());P.body=null;
+  P.m.parent=truck;P.m.rotationQuaternion=null;P.m.rotation.set(0,0,0);P.m.position.set(...P.c);P.on=true}
+ P.pos.set(P.rest);P.disp.fill(0);P.sum=0;upd(P)});dmgSum=0}
+function syncDyn(){for(const d of dyn){const p=d.b.GetPosition(),q=d.b.GetRotation();d.m.position.set(p.GetX(),p.GetY(),p.GetZ());d.m.rotationQuaternion.set(q.GetX(),q.GetY(),q.GetZ(),q.GetW())}}
+const colCab=(x,y,z,a,s)=>a===1&&s<0?DARK:a===2&&Math.abs(x)<.78&&(s>0?y>-.1:y>.1)?GLS:BLUE,
+ colDoor=(x,y,z,a)=>a===0&&y>.02?GLS:BLUE,colGrille=(x,y,z,a,s)=>a===2&&s>0&&Math.abs(x)>.62&&y>-.12?LAMP:DARK,
+ colTail=(x,y,z,a,s)=>a===2&&s<0&&Math.abs(x)>.78&&y>0?RED:BLUE,colChr=()=>CHR,colDark=()=>DARK;
+box('frame',1.5,.16,5.4,0,-.3,-.1,{fixed:1,col:colDark,seg:2});box('bay',1.7,.5,1.2,0,.35,1.55,{fixed:1,col:colDark,seg:2});box('bed',1.76,.08,2.1,0,.15,-1.62,{fixed:1,col:colDark,seg:2});
+box('cab',1.84,1.25,1.3,0,.72,.15,{col:colCab});
+box('doorL',.06,.75,1,.95,.52,.1,{col:colDoor,limit:3.5,mass:20});box('doorR',.06,.75,1,-.95,.52,.1,{col:colDoor,limit:3.5,mass:20});
+box('hood',1.8,.14,1.3,0,.62,1.58,{limit:3,mass:22});box('grille',1.7,.46,.14,0,.33,2.35,{col:colGrille,limit:2.2,mass:12});
+const fb=box('fbump',1.9,.3,.34,0,-.02,2.56,{col:colChr,limit:2.5,mass:18});
+box('fenderL',.14,.46,1.3,.91,.4,1.58,{limit:2.5,mass:12});box('fenderR',.14,.46,1.3,-.91,.4,1.58,{limit:2.5,mass:12});
+box('bedL',.1,.6,2.15,.93,.4,-1.62,{limit:3,mass:16});box('bedR',.1,.6,2.15,-.93,.4,-1.62,{limit:3,mass:16});
+box('tailgate',1.9,.55,.1,0,.37,-2.7,{col:colTail,limit:2.5,mass:16});const rb=box('rbump',1.9,.24,.3,0,-.12,-2.85,{col:colChr,limit:2.5,mass:15});
 const ptex=new BABYLON.DynamicTexture('p',{width:256,height:128},scene),px2=ptex.getContext();px2.fillStyle='#f4f4f0';px2.fillRect(0,0,256,128);px2.strokeStyle='#1b2a55';px2.lineWidth=8;px2.strokeRect(4,4,248,120);
 px2.fillStyle='#1b2a55';px2.font='bold 64px sans-serif';px2.textAlign='center';px2.fillText(plate,128,84);ptex.update();
 const pm=new BABYLON.StandardMaterial('pm',scene);pm.diffuseTexture=ptex;pm.emissiveColor=C3(.3,.3,.3);
-[-2.74,2.74].forEach(z=>{const b=BABYLON.MeshBuilder.CreateBox('pl',{width:.5,height:.25,depth:.03},scene);b.material=pm;b.parent=truck;b.position.set(0,-.02,z)});
-const tireM=mat(C3(.07,.07,.08),.1),rimM=mat(C3(.7,.72,.75),.7),wheels=[];
+[[fb,.19],[rb,-.17]].forEach(([p,z])=>{const b=BABYLON.MeshBuilder.CreateBox('pl',{width:.5,height:.25,depth:.03},scene);b.material=pm;b.parent=p;b.position.set(0,0,z)});
+const tireM=mat(C3(.07,.07,.08),.1),rimM=mat(C3(.72,.74,.78),.8),spM=mat(C3(.3,.31,.34),.6),wheels=[];
 for(let i=0;i<4;i++){const n=new BABYLON.TransformNode('w',scene);n.rotationQuaternion=new BABYLON.Quaternion();
- const t=BABYLON.MeshBuilder.CreateCylinder('t',{diameter:.76,height:.28,tessellation:20},scene),r=BABYLON.MeshBuilder.CreateCylinder('r',{diameter:.5,height:.3,tessellation:12},scene),sp=BABYLON.MeshBuilder.CreateBox('s',{width:.32,height:.05,depth:.44},scene);
- t.material=tireM;r.material=rimM;sp.material=mat(C3(.3,.3,.33));[t,r].forEach(m=>{m.rotation.z=Math.PI/2;m.parent=n});sp.parent=n;sg.addShadowCaster(t);wheels.push(n)}
-let dmgSum=0;const rest=pos.slice();
-function repair(){pos.set(rest);disp.fill(0);dmgSum=0;BABYLON.VertexData.ComputeNormals(pos,ti,nor);truck.updateVerticesData('position',pos);truck.updateVerticesData('normal',nor);glass.forEach(g=>g.setEnabled(true))}
-function dent(dx,dy,dz,en){let bi2=0,bd=-9;for(let i=0;i<NV;i++){const d=pos[i*3]*dx+pos[i*3+1]*dy+pos[i*3+2]*dz;if(d>bd){bd=d;bi2=i}}
- const cx=pos[bi2*3],cy=pos[bi2*3+1],cz=pos[bi2*3+2],R=.6+Math.min(1,en)*.7;
- for(let i=0;i<NV;i++){const d=Math.hypot(pos[i*3]-cx,pos[i*3+1]-cy,pos[i*3+2]-cz);if(d>=R)continue;
-  const a=Math.min(Math.min(en*.6,.55)*Math.pow(1-d/R,1.5),.8-disp[i]);if(a<=0)continue;
-  pos[i*3]-=dx*a+(Math.random()-.5)*.03;pos[i*3+1]-=dy*a+(Math.random()-.5)*.03;pos[i*3+2]-=dz*a;disp[i]+=a;dmgSum+=a}
- BABYLON.VertexData.ComputeNormals(pos,ti,nor);truck.updateVerticesData('position',pos);truck.updateVerticesData('normal',nor);if(dmgSum>3)glass.forEach(g=>g.setEnabled(false))}
+ const cy=(d,h,t)=>BABYLON.MeshBuilder.CreateCylinder('c',{diameter:d,height:h,tessellation:t},scene),t=cy(.76,.28,24),r=cy(.52,.3,16);
+ t.material=tireM;r.material=rimM;[t,r].forEach(m=>{m.rotation.z=Math.PI/2;m.parent=n});
+ for(let k=0;k<3;k++){const sp=BABYLON.MeshBuilder.CreateBox('s',{width:.32,height:.05,depth:.5},scene);sp.material=spM;sp.rotation.x=k*Math.PI/3;sp.parent=n}
+ sg.addShadowCaster(t);wheels.push(n)}
+// ---- world: buildings, poles and crashable props ----
+const wtex=new BABYLON.DynamicTexture('wt',{width:128,height:128},scene),wc=wtex.getContext();wc.fillStyle='#8b8f94';wc.fillRect(0,0,128,128);
+for(let i=0;i<4;i++)for(let j=0;j<4;j++){wc.fillStyle=(i*7+j*3)%5?'#2c3e52':'#e8d27a';wc.fillRect(i*32+8,j*32+8,16,16)}wtex.update();wtex.wrapU=wtex.wrapV=1;
+const bmats=[[1,1,1],[.85,.8,.75],[.8,.85,.9],[.9,.85,.8]].map(c=>{const m=mat(C3(...c));m.diffuseTexture=wtex;return m}),poleM=mat(C3(.28,.2,.14)),V4=BABYLON.Vector4;
+function solid(w,h,d,x,y,z,mt){const m=BABYLON.MeshBuilder.CreateBox('b',{width:w,height:h,depth:d,faceUV:[new V4(0,0,w/16,h/16),new V4(0,0,w/16,h/16),new V4(0,0,d/16,h/16),new V4(0,0,d/16,h/16),new V4(0,0,1,1),new V4(0,0,1,1)],wrap:true},scene);
+ m.material=mt;m.position.set(x,y,z);sg.addShadowCaster(m);
+ const bs=new J.BodyCreationSettings(new J.BoxShape(new J.Vec3(w/2,h/2,d/2)),new J.RVec3(x,y,z),new J.Quat(0,0,0,1),J.EMotionType_Static,0);bs.mFriction=.8;bi.CreateAndAddBody(bs,J.EActivation_DontActivate)}
+function town(z0,cnt){for(let k=0;k<cnt;k++){const side=k%2?1:-1,z=z0+Math.floor(k/2)*26+rnd()*8,w=12+rnd()*12,d=12+rnd()*12,h=10+rnd()*30,x=roadX(z)+side*(22+w/2+rnd()*6),
+ base=Math.min(H(x-w/2,z),H(x+w/2,z),H(x,z-d/2),H(x,z+d/2))-3;solid(w,h+3,d,x,base+(h+3)/2,z,bmats[k%4])}}
+town(90,18);town(-300,12);
+for(let z=-340;z<340;z+=45){const x=roadX(z)+7.5;solid(.35,9,.35,x,H(x,z)+4.2,z,poleM)}
+const mk=(c,b)=>{b.material=mat(c);b.isVisible=false;return b},MB=BABYLON.MeshBuilder,
+ crate=mk(C3(.55,.38,.2),MB.CreateBox('cr',{size:1},scene)),cone=mk(C3(1,.45,.08),MB.CreateCylinder('co',{diameterTop:.05,diameterBottom:.45,height:.7},scene)),barrel=mk(C3(.15,.35,.7),MB.CreateCylinder('ba',{diameter:.6,height:.9,tessellation:14},scene));
+function prop(src,hx,hy,hz,x,y,z,mass){const m=src.createInstance('i');m.position.set(x,y,z);m.rotationQuaternion=new BABYLON.Quaternion();sg.addShadowCaster(m);
+ const bs=new J.BodyCreationSettings(new J.BoxShape(new J.Vec3(hx,hy,hz)),new J.RVec3(x,y,z),new J.Quat(0,0,0,1),J.EMotionType_Dynamic,1);
+ bs.mOverrideMassProperties=J.EOverrideMassProperties_CalculateInertia;bs.mMassPropertiesOverride.mMass=mass;const b=bi.CreateBody(bs);bi.AddBody(b.GetID(),J.EActivation_Activate);dyn.push({m,b})}
+[60,95,130,-90].forEach(p=>{const x0=roadX(p)+1,y0=roadH(p)+.05;for(let r=0;r<4;r++)for(let c=0;c<4-r;c++)prop(crate,.5,.5,.5,x0+(c-(3-r)/2)*1.05,y0+.5+r*1.01,p,120)});
+for(let z=10;z<56;z+=4)prop(cone,.2,.35,.2,roadX(z)+(z%8?2.2:-2.2),roadH(z)+.4,z,8);
+for(let k=0;k<10;k++){const z=-40-k*5;prop(barrel,.3,.45,.3,roadX(z)+(k%3-1)*1.3,roadH(z)+.5,z,30)}
 // ---- procedural audio ----
 const AU={ctx:null,imp:0,last:0,
  init(){if(this.ctx)return;const c=this.ctx=new AudioContext(),o=(t,g)=>{const x=c.createOscillator();x.type=t;x.start();return x};
@@ -200,7 +245,7 @@ const AU={ctx:null,imp:0,last:0,
   o.onended=()=>this.imp--}};
 const arm=()=>{AU.init();AU.ctx.resume()};addEventListener('keydown',arm,{once:true});addEventListener('pointerdown',arm,{once:true});
 // ---- state, input, UI ----
-let state='boot';const K={};let steer=0,camMode=0,camYaw=0,orbit=0,scrape=0,cd=0,dmgPct=0;const T={rpm:900,maxRpm:6200,throttle:0,speed:0,slip:0,scrape:0};
+let state='boot';const K={};let steerSign=1,cal=0,calLock=false,steer=0,camMode=0,camYaw=0,orbit=0,scrape=0,cd=0,dmgPct=0;const T={rpm:900,maxRpm:6200,throttle:0,speed:0,slip:0,scrape:0};
 const down=a=>K[S.keys[a]]||K[ALT[a]];
 const show=(id,v)=>$(id).hidden=!v;
 function toast(t){A()?.toast?.(t.slice(0,140));const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
@@ -239,8 +284,8 @@ function stepOnce(live){
  readBody();const f=rotv(bq,0,0,1),v0=body.GetLinearVelocity(),ax=v0.GetX(),ay=v0.GetY(),az=v0.GetZ();vf=ax*f[0]+ay*f[1]+az*f[2];spd=Math.hypot(ax,ay,az);
  let fw=0,br=0;if(live){if(down('throttle')){if(vf<-1)br=1;else fw=1}if(down('brake')){if(vf>1)br=1;else fw=-1}}
  const tgt=live?((down('right')?1:0)-(down('left')?1:0)):0;steer=lerp(steer,tgt,1-Math.exp(-FD*(tgt?7:11)));
- ctrl.SetDriverInput(fw,steer/(1+spd/20),br,live&&down('hand')?1:0);T.throttle=Math.abs(fw);
- bi.ActivateBody(body.GetID());ji.Step(FD,1);
+ const jin=steer/(1+spd/20)*steerSign;ctrl.SetDriverInput(fw,jin,br,live&&down('hand')?1:0);T.throttle=Math.abs(fw);
+ bi.ActivateBody(body.GetID());ji.Step(FD,1);if(live&&!calLock&&spd>5&&Math.abs(jin)>.3){cal+=body.GetAngularVelocity().GetY()*jin*FD;if(Math.abs(cal)>.01){steerSign=cal>0?-1:1;calLock=true}}
  const v1=body.GetLinearVelocity(),dx=v1.GetX()-ax,dy=v1.GetY()-ay,dz=v1.GetZ()-az,hm=Math.hypot(dx,dz);if(cd>0)cd--;
  if(live&&cd===0&&hm>.55){cd=6;const l=rotv({x:-bq.x,y:-bq.y,z:-bq.z,w:bq.w},-dx/hm,0,-dz/hm),en=hm/5;dent(l[0],l[1],l[2],en);AU.hit(hm*1.6/3,true);scrape=1}
  else if(live&&cd===0&&dy>2){cd=10;AU.hit(dy/6,false)}
@@ -254,11 +299,11 @@ function frame(now){
  if(!hold){acc+=dt;let n=0;while(acc>=FD&&n<4){stepOnce(true);acc-=FD;n++}if(n===4)acc=0;respawnCheck();scrape=Math.max(0,scrape-dt*1.6)}
  readBody();const p=body.GetPosition(),px=p.GetX(),py=p.GetY(),pz=p.GetZ();
  truck.position.set(px,py,pz);truck.rotationQuaternion.copyFrom(bq);
- for(let i=0;i<4;i++){const t=con.GetWheelWorldTransform(i,UPV,RTV),tr=t.GetTranslation(),q=t.GetQuaternion();wheels[i].position.set(tr.GetX(),tr.GetY(),tr.GetZ());wheels[i].rotationQuaternion.set(q.GetX(),q.GetY(),q.GetZ(),q.GetW())}
+ for(let i=0;i<4;i++){const t=con.GetWheelWorldTransform(i,RTV,UPV),tr=t.GetTranslation(),q=t.GetQuaternion();wheels[i].position.set(tr.GetX(),tr.GetY(),tr.GetZ());wheels[i].rotationQuaternion.set(q.GetX(),q.GetY(),q.GetZ(),q.GetW())}
  dl.position.set(px+40,py+80,pz+30);dl.setDirectionToTarget(new BABYLON.Vector3(px,py,pz));
  const e=ctrl.GetEngine();T.rpm=e.GetCurrentRPM();const gear=ctrl.GetTransmission().GetCurrentGear();
  const f=rotv(bq,0,0,1),v=body.GetLinearVelocity(),lat=Math.abs(v.GetX()*f[2]-v.GetZ()*f[0]);T.speed=spd;T.slip=hold?0:clamp(lat/(spd+3)*2,0,1);T.scrape=scrape;
- AU.up(T,hold);
+ syncDyn();AU.up(T,hold);
  // camera
  if(state==='menu'||state==='boot'){orbit+=dt*.12;cam.position.set(px+Math.sin(orbit)*9,py+3,pz+Math.cos(orbit)*9);cam.setTarget(new BABYLON.Vector3(px,py+.8,pz))}
  else if(camMode===0){const tgt=spd>3?Math.atan2(v.GetX(),v.GetZ()):Math.atan2(f[0],f[2]);let d=tgt-camYaw;d=Math.atan2(Math.sin(d),Math.cos(d));camYaw+=d*Math.min(1,dt*2.5);
@@ -266,7 +311,7 @@ function frame(now){
  else{const o=rotv(bq,.35,.88,.1),t=rotv(bq,.35,.8,6);cam.position.set(px+o[0],py+o[1],pz+o[2]);cam.setTarget(new BABYLON.Vector3(px+t[0],py+t[1],pz+t[2]))}
  // HUD
  if(state!=='menu'){$('spd').textContent=Math.round(spd*2.237);$('gear').textContent=gear<0?'R':gear===0?'N':gear;const r=clamp((T.rpm-900)/(T.maxRpm-900),0,1)*100;if(Math.abs(r-gaugeP)>.5){gaugeP=r;$('rp').setAttribute('stroke-dasharray',r+' 100');$('rp').style.stroke=r>92?'#ff4a3a':''}
-  dmgPct=Math.min(100,dmgSum/5*100);$('dmg').textContent=`Body integrity ${Math.round(100-dmgPct)}%`;if(!(++fc%20))$('fps').textContent=Math.round(1000/ema)+' FPS'}
+  dmgPct=Math.min(100,dmgSum/14*100);$('dmg').textContent=`Body integrity ${Math.round(100-dmgPct)}%`;if(!(++fc%20))$('fps').textContent=Math.round(1000/ema)+' FPS'}
  // adaptive render scale (Auto preset only)
  if(S.preset==='auto'&&state==='play'&&!(fc%150)&&ema>(1000/(S.fps||60))*1.25&&S.scale>50){S.scale-=5;gfx()}
 }
