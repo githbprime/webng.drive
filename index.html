@@ -3,7 +3,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://studioswick.github.io/Arbiter/vendor/babylon.js"></script>
-<script src="https://studioswick.github.io/Arbiter/vendor/jolt-physics.wasm-compat.js"></script>
 <style>
 :root{--bg:#0d1115;--panel:#141a20ee;--line:#2a343e;--ink:#e8edf1;--dim:#8d9aa6;--amber:#ffb21e;--blue:#2f6fd6;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:inherit}html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.4 Barlow,system-ui,sans-serif;overflow:hidden;user-select:none}
@@ -78,7 +77,13 @@ const plate=(nm&&nm!=='N/A')?nm.toUpperCase().slice(0,8):PLATES[Math.floor(Math.
 $('plate').textContent=plate;
 // ---- libs ----
 prog(10,'Loading physics');
-let J;try{J=await JoltInit()}catch(e){prog(0,'Physics engine failed to load ('+(window.JoltInit?'init error: ':'script blocked or missing: ')+(e&&e.message||e)+'). Check your connection and reload.');console.error(e);return}
+if(typeof BABYLON==='undefined'){prog(0,'Babylon.js failed to load (script blocked or missing). Check your connection and reload.');return}
+const JURL='https://studioswick.github.io/Arbiter/vendor/jolt-physics.wasm-compat.js';
+async function loadJolt(){
+ try{const m=await import(JURL);const f=[m.default,m.JoltInit,m.initJolt,m.Jolt].find(x=>typeof x==='function');if(f)return await f()}catch(e){console.warn('Jolt module import failed, trying classic script',e)}
+ await new Promise((ok,no)=>{const s=document.createElement('script');s.src=JURL;s.onload=ok;s.onerror=()=>no(new Error('script blocked or missing'));document.head.appendChild(s)});
+ const f=window.JoltInit||window.initJolt;if(typeof f==='function')return await f();throw new Error('no Jolt init function found in the file')}
+let J;try{J=await loadJolt()}catch(e){prog(0,'Physics engine failed to load ('+(e&&e.message||e)+'). Check the console for details.');console.error(e);return}
 prog(30,'Building the coast');
 const canvas=$('c'),engine=new BABYLON.Engine(canvas,true,{powerPreference:'high-performance'});
 const scene=new BABYLON.Scene(engine);scene.useRightHandedSystem=true;
