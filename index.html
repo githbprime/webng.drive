@@ -350,34 +350,349 @@ function prop(src,hx,hy,hz,x,y,z,mass){const m=src.createInstance('i');m.positio
 [60,95,130,-90].forEach(p=>{const x0=roadX(p)+1,y0=roadH(p)+.05;for(let r=0;r<4;r++)for(let c=0;c<4-r;c++)prop(crate,.5,.5,.5,x0+(c-(3-r)/2)*1.05,y0+.5+r*1.01,p,120)});
 for(let z=10;z<56;z+=4)prop(cone,.2,.35,.2,roadX(z)+(z%8?2.2:-2.2),roadH(z)+.4,z,8);
 for(let k=0;k<10;k++){const z=-40-k*5;prop(barrel,.3,.45,.3,roadX(z)+(k%3-1)*1.3,roadH(z)+.5,z,30)}
-// ---- procedural audio ----
-const AU={ctx:null,imp:0,last:0,
- init(){if(this.ctx)return;const c=this.ctx=new AudioContext(),o=(t,g)=>{const x=c.createOscillator();x.type=t;x.start();return x};
+// ---- procedural audio (Gavril D-Series 4.5L OHV V8 Physical AudioWorklet @ 44.1 kHz) ----
+const V8_WORKLET_SRC=`
+class Gavril45V8Processor extends AudioWorkletProcessor {
+  static get parameterDescriptors() {
+    return [
+      { name: 'rpm',      defaultValue: 900,  minValue: 0,    maxValue: 7500, automationRate: 'a-rate' },
+      { name: 'throttle', defaultValue: 0.0,  minValue: 0.0,  maxValue: 1.0,  automationRate: 'a-rate' },
+      { name: 'load',     defaultValue: 0.15, minValue: 0.0,  maxValue: 1.0,  automationRate: 'a-rate' },
+      { name: 'on',       defaultValue: 1.0,  minValue: 0.0,  maxValue: 1.0,  automationRate: 'a-rate' },
+      { name: 'maxRpm',   defaultValue: 5600, minValue: 3000, maxValue: 8000, automationRate: 'k-rate' },
+      { name: 'engDmg',   defaultValue: 0.0,  minValue: 0.0,  maxValue: 1.0,  automationRate: 'k-rate' },
+      { name: 'exhDmg',   defaultValue: 0.0,  minValue: 0.0,  maxValue: 1.0,  automationRate: 'k-rate' }
+    ];
+  }
+
+  constructor() {
+    super();
+
+    // Physical measurements: BeamNG Gavril D-Series 4.5L (275 cui) 90-deg OHV V8
+    this.FS = sampleRate; // 44100 Hz
+    this.TWO_PI = Math.PI * 2;
+    this.FOUR_PI = Math.PI * 4;
+    const DEG = Math.PI / 180;
+
+    this.BORE = 0.09525;                          // 95.25 mm bore
+    this.STROKE = 0.0790;                         // 79.0 mm stroke
+    this.CRANK_R = this.STROKE * 0.5;             // 39.5 mm crank radius
+    this.ROD_L = 0.1448;                          // 144.8 mm connecting rod
+    this.COMP_RATIO = 9.2;                        // 9.2:1 static compression
+    this.PISTON_AREA = Math.PI * (this.BORE * 0.5) * (this.BORE * 0.5);
+    this.SWEPT_VOL = this.PISTON_AREA * this.STROKE; // ~562.9 cc/cyl -> 4,503 cc total
+    this.CLEARANCE_VOL = this.SWEPT_VOL / (this.COMP_RATIO - 1.0);
+    this.MAX_VOL = this.CLEARANCE_VOL + this.SWEPT_VOL;
+    this.GAMMA = 1.32;                            // Polytropic hot-gas exponent
+
+    // Cross-plane V8 firing order: 1-8-4-3-6-5-7-2 over 720-deg 4-stroke cycle
+    // Bank 0 = Left (1,3,5,7: 270-180-90-180), Bank 1 = Right (8,4,6,2: 90-180-270-180)
+    this.cyls = [
+      { bank: 0, fire:   0 * DEG, runnerM: 0.36, var: 1.00, misfire: 0 },
+      { bank: 1, fire:  90 * DEG, runnerM: 0.54, var: 0.98, misfire: 0 },
+      { bank: 1, fire: 180 * DEG, runnerM: 0.43, var: 1.02, misfire: 0 },
+      { bank: 0, fire: 270 * DEG, runnerM: 0.41, var: 0.99, misfire: 0 },
+      { bank: 1, fire: 360 * DEG, runnerM: 0.48, var: 1.01, misfire: 0 },
+      { bank: 0, fire: 450 * DEG, runnerM: 0.47, var: 0.97, misfire: 0 },
+      { bank: 0, fire: 540 * DEG, runnerM: 0.55, var: 1.03, misfire: 0 },
+      { bank: 1, fire: 630 * DEG, runnerM: 0.34, var: 0.98, misfire: 0 }
+    ];
+
+    // Pushrod OHV 2-valve cam events (crank radians relative to firing TDC = 0)
+    this.EVO = 132 * DEG; // 48 deg BBDC
+    this.EVC = 374 * DEG; // 14 deg ATDC (overlap)
+    this.IVO = 348 * DEG; // 12 deg BTDC (overlap)
+    this.IVC = 596 * DEG; // 56 deg ABDC
+
+    // Physical waveguide delay lines computed from exhaust/intake lengths & speed of sound
+    const makeDelay = (meters, c) => {
+      const len = Math.max(4, Math.round((meters / c) * this.FS));
+      return { buf: new Float32Array(len), idx: 0, len };
+    };
+    const C_HOT = 545.0;  // Header primaries (~500 C)
+    const C_MID = 475.0;  // Downpipes (~330 C)
+    const C_TAIL = 415.0; // Muffler & tailpipe (~180 C)
+    const C_AIR = 352.0;  // Warm intake plenum air (~35 C)
+
+    this.primDelays = this.cyls.map(c => makeDelay(c.runnerM, C_HOT));
+    this.leftDown   = makeDelay(1.15, C_MID);  // Left bank downpipe
+    this.rightDown  = makeDelay(1.42, C_MID);  // Right bank downpipe (transfer-case crossover)
+    this.mufBaffle  = makeDelay(0.42, C_TAIL); // Chambered truck muffler internal baffle
+    this.tailFwd    = makeDelay(2.15, C_TAIL); // Main tailpipe forward wave
+    this.tailRev    = makeDelay(2.15, C_TAIL); // Tailpipe open-end reflected wave
+    this.intakePipe = makeDelay(0.62, C_AIR);  // Cast aluminum V8 intake plenum
+
+    // Precompute unity-gain 2-pole Helmholtz bandpass resonators (BIBO stable, 0 DC gain)
+    const mkRes = (hz, r) => {
+      const w = this.TWO_PI * hz / this.FS;
+      return { a1: -2.0 * r * Math.cos(w), a2: r * r, g: 1.0 - r, x1: 0, x2: 0, y1: 0, y2: 0 };
+    };
+    this.mufHelm = mkRes(92.0, 0.985);   // Deep D-Series truck muffler resonance
+    this.intHelm = mkRes(148.0, 0.972);  // Intake plenum induction resonance
+    this.blkHelm = mkRes(235.0, 0.960);  // Cast-iron V8 block radiated thump
+
+    // Dynamic state
+    this.crank = 0.0;
+    this.prevCrank = 0.0;
+    this.lope = 0.0;
+    this.sRpm = 900.0;
+    this.sThr = 0.0;
+    this.sLoad = 0.15;
+    this.sOn = 1.0;
+    this.map = 0.28;      // Normalized Intake Manifold Absolute Pressure
+    this.revTimer = 0;
+    this.revCut = 0.0;
+
+    // Filter & noise state
+    this.exhLp1 = 0.0;
+    this.exhLp2 = 0.0;
+    this.rawLp = 0.0;
+    this.mechHp = 0.0;
+    this.mechPrev = 0.0;
+    this.dcX = 0.0;
+    this.dcY = 0.0;
+    this.seed = 0x2f6e2b1;
+  }
+
+  noise() {
+    let x = this.seed;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    this.seed = x;
+    return (x & 0xffff) / 32768.0 - 1.0;
+  }
+
+  delayRW(d, input) {
+    const out = d.buf[d.idx];
+    d.buf[d.idx] = input;
+    if (++d.idx >= d.len) d.idx = 0;
+    return out;
+  }
+
+  stepRes(f, x) {
+    const y = f.g * (x - f.x2) - f.a1 * f.y1 - f.a2 * f.y2;
+    f.x2 = f.x1; f.x1 = x;
+    f.y2 = f.y1; f.y1 = y;
+    return y;
+  }
+
+  cylVol(theta) {
+    const s = Math.sin(theta), c = Math.cos(theta);
+    const rs = this.CRANK_R * s;
+    const drop = this.CRANK_R * (1.0 - c) + this.ROD_L - Math.sqrt(this.ROD_L * this.ROD_L - rs * rs);
+    return this.CLEARANCE_VOL + this.PISTON_AREA * drop;
+  }
+
+  valveLift(a, openR, closeR) {
+    if (a < openR || a > closeR) return 0.0;
+    const s = Math.sin(Math.PI * (a - openR) / (closeR - openR));
+    return s * s;
+  }
+
+  process(inputs, outputs, params) {
+    const out = outputs[0][0];
+    if (!out) return true;
+
+    const pRpm = params.rpm, pThr = params.throttle, pLoad = params.load, pOn = params.on;
+    const maxRpm = params.maxRpm[0];
+    const engDmg = params.engDmg[0];
+    const exhDmg = params.exhDmg[0];
+
+    const aRpm = pRpm.length > 1, aThr = pThr.length > 1, aLoad = pLoad.length > 1, aOn = pOn.length > 1;
+
+    for (let i = 0; i < out.length; i++) {
+      const tRpm  = aRpm  ? pRpm[i]  : pRpm[0];
+      const tThr  = aThr  ? pThr[i]  : pThr[0];
+      const tLoad = aLoad ? pLoad[i] : pLoad[0];
+      const tOn   = aOn   ? pOn[i]   : pOn[0];
+
+      this.sRpm  += (tRpm  - this.sRpm)  * 0.0025;
+      this.sThr  += (tThr  - this.sThr)  * 0.004;
+      this.sLoad += (tLoad - this.sLoad) * 0.004;
+      this.sOn   += (tOn   - this.sOn)   * 0.0015;
+
+      // Effective crank RPM scales down cleanly when ignition is off or engine stalls
+      const effRpm = this.sRpm * (0.12 + 0.88 * this.sOn);
+      if (this.sOn < 0.004 || effRpm < 35.0) {
+        out[i] = 0.0;
+        continue;
+      }
+
+      // Soft fuel-cut rev limiter near redline (~5,480..5,600 RPM)
+      if (this.sRpm >= maxRpm * 0.978) {
+        this.revTimer++;
+        this.revCut = ((this.revTimer >> 10) & 1) ? 1.0 : 0.0;
+      } else {
+        this.revTimer = 0;
+        this.revCut = 0.0;
+      }
+
+      const rpmNorm = Math.min(1.0, effRpm / maxRpm);
+
+      // Intake MAP dynamics (idle vacuum ~0.24 -> WOT ~1.0)
+      const targetMap = 0.24 + 0.76 * Math.pow(this.sThr, 0.7) * (0.72 + 0.28 * this.sLoad);
+      this.map += (targetMap - this.map) * 0.002;
+
+      // 2-valve OHV truck V8 volumetric efficiency (torque peak ~3,100 RPM)
+      const ve = 0.68 + 0.28 * Math.exp(-Math.pow((effRpm - 3100.0) / 2200.0, 2));
+
+      // Spark advance: 10 deg BTDC idle -> 34 deg BTDC high RPM
+      const sparkRad = ((10.0 + 24.0 * rpmNorm - 4.0 * this.sLoad) * Math.PI) / 180.0;
+
+      // Advance crank angle with torsional firing-pulse speed ripple (V8 idle lope)
+      const instRpm = Math.max(35.0, effRpm * (1.0 + this.lope));
+      const dTheta = (instRpm * this.TWO_PI) / (60.0 * this.FS);
+      this.prevCrank = this.crank;
+      this.crank += dTheta;
+      if (this.crank >= this.FOUR_PI) this.crank -= this.FOUR_PI;
+
+      let bankL = 0.0, bankR = 0.0, intakeSum = 0.0, blockSum = 0.0, mechSum = 0.0, torqueSum = 0.0;
+
+      for (let c = 0; c < 8; c++) {
+        const cyl = this.cyls[c];
+        let a = this.crank - cyl.fire;
+        if (a < 0.0) a += this.FOUR_PI;
+
+        // Re-roll damaged cylinder misfire once per 4-stroke cycle near intake stroke
+        if (a > 4.6 && a < 4.6 + dTheta * 1.5) {
+          cyl.misfire = (engDmg > 0.25 && (this.noise() * 0.5 + 0.5) < (engDmg - 0.25) * 0.65) ? 1 : 0;
+        }
+
+        // Slider-crank volume & adiabatic compression
+        const vol = this.cylVol(a);
+        const comp = Math.pow(this.MAX_VOL / vol, this.GAMMA);
+
+        // Wiebe combustion heat-release pressure near firing TDC
+        let phase = a;
+        if (phase > this.TWO_PI) phase -= this.FOUR_PI;
+        const burnA = phase + sparkRad;
+
+        const firing = (this.revCut < 0.5 && !cyl.misfire && this.sOn > 0.15) ? 1.0 : 0.0;
+        let burnP = 0.0;
+        if (firing > 0.0 && burnA > 0.0 && burnA < 1.15) {
+          const u = burnA / 1.15;
+          const wiebe = 4.4 * Math.pow(u, 1.35) * Math.exp(-4.5 * Math.pow(u, 2.2));
+          burnP = wiebe * this.map * ve * cyl.var * this.sOn;
+        }
+
+        const cylP = (0.14 * comp * this.map) + (3.6 * burnP);
+        blockSum += cylP;
+        torqueSum += burnP * Math.sin(a);
+
+        // Exhaust valve blowdown pulse into individual unequal-length primary runner
+        const eLift = this.valveLift(a, this.EVO, this.EVC);
+        let exhPulse = 0.0;
+        if (eLift > 0.0001) {
+          const blowdown = Math.pow(eLift, 0.72) * Math.exp(-Math.max(0.0, a - this.EVO) * 2.65);
+          const fuelE = firing * (0.30 + 1.05 * this.map * ve * (0.75 + 0.35 * this.sLoad));
+          const pump = Math.max(0.0, -Math.sin(a)) * 0.24;
+          exhPulse = ((blowdown * fuelE * 2.45) + (eLift * pump)) * cyl.var;
+
+          // Deceleration overrun burble/pop on closed throttle
+          if (this.sThr < 0.05 && effRpm > 1750.0 && blowdown > 0.55) {
+            if (this.noise() > 0.986) exhPulse += 1.55 * rpmNorm;
+          }
+        }
+
+        const runnerOut = this.delayRW(this.primDelays[c], exhPulse);
+        if (cyl.bank === 0) bankL += runnerOut;
+        else bankR += runnerOut;
+
+        // Intake valve suction pulse into plenum
+        const iLift = this.valveLift(a, this.IVO, this.IVC);
+        if (iLift > 0.0001) {
+          const pVel = Math.max(0.0, Math.sin(a));
+          intakeSum += iLift * pVel * (0.28 + 1.4 * this.sThr) * ve;
+        }
+
+        // OHV pushrod/rocker valve seating + damaged engine rod-knock transient
+        if ((a > this.EVC - 0.045 && a < this.EVC + 0.045) ||
+            (a > this.IVC - 0.045 && a < this.IVC + 0.045)) {
+          mechSum += (0.32 + engDmg * 0.75) * cyl.var;
+        }
+        if (engDmg > 0.2 && a < 0.05) {
+          mechSum += engDmg * 1.4 * cyl.var;
+        }
+      }
+
+      // Torsional crank lope (stronger at idle & when engine is damaged)
+      const lopeGain = (0.036 + engDmg * 0.055) / (1.0 + rpmNorm * 4.5);
+      this.lope = this.lope * 0.984 + (torqueSum - 0.35) * lopeGain * 0.016;
+
+      // Exhaust waveguide network: asymmetric downpipes -> Y-pipe -> chambered muffler -> tailpipe
+      const lOut = this.delayRW(this.leftDown, bankL);
+      const rOut = this.delayRW(this.rightDown, bankR);
+      const yPipe = (lOut + rOut) * 0.46;
+
+      // Tailpipe bidirectional reflection (-0.34 open-end pressure inversion)
+      const tailEnd = this.tailFwd.buf[this.tailFwd.idx];
+      const refl = this.delayRW(this.tailRev, -tailEnd * 0.34);
+
+      const pipeCut = 0.085 + 0.28 * rpmNorm + 0.17 * this.sThr;
+      this.exhLp1 += (yPipe + refl * 0.38 - this.exhLp1) * pipeCut;
+
+      const baffle = this.delayRW(this.mufBaffle, this.exhLp1);
+      const mufMix = this.exhLp1 * 0.68 - baffle * 0.32;
+      const mufRes = this.stepRes(this.mufHelm, mufMix);
+
+      const tailRad = this.delayRW(this.tailFwd, mufMix + mufRes * 0.38);
+      this.exhLp2 += (tailRad - this.exhLp2) * (0.14 + 0.34 * rpmNorm);
+      const muffledExh = this.exhLp2 + (tailRad - this.exhLp2) * (0.36 * this.sThr);
+
+      // Exhaust damage progressively leaks/bypasses muffler -> raw open-header V8 roar
+      this.rawLp += (yPipe - this.rawLp) * (0.38 + 0.42 * rpmNorm);
+      const exhaustAudio = muffledExh * (1.0 - exhDmg * 0.55) + this.rawLp * (exhDmg * 1.15);
+
+      // Intake plenum waveguide + 148 Hz Helmholtz roar + throttle-body induction turbulence
+      const turb = this.noise() * (0.12 + 0.55 * this.sThr) * (0.2 + 0.8 * rpmNorm);
+      const intIn = intakeSum * 0.44 + turb * intakeSum * 0.28;
+      const intDel = this.delayRW(this.intakePipe, intIn * 0.52);
+      const intComb = intIn - intDel * 0.45;
+      const intAudio = (intComb * 0.42 + this.stepRes(this.intHelm, intComb) * 0.55) * (0.22 + 0.88 * this.sThr);
+
+      // Cast-iron V8 block radiated thump & OHV pushrod mechanical noise
+      const blockAudio = this.stepRes(this.blkHelm, blockSum * 0.045) * (0.35 + 0.65 * this.sLoad);
+      const mechRaw = mechSum * (0.16 + 0.45 * rpmNorm) + this.noise() * (0.012 + engDmg * 0.03) * rpmNorm;
+      this.mechHp = 0.80 * (this.mechHp + mechRaw - this.mechPrev);
+      this.mechPrev = mechRaw;
+
+      // Mix all physical acoustic sources, strip DC bias, apply warm acoustic soft-clip
+      const mix = (exhaustAudio * 0.86) + (intAudio * 0.34) + (blockAudio * 0.28) + (this.mechHp * 0.14);
+      const dc = mix - this.dcX + 0.9978 * this.dcY;
+      this.dcX = mix;
+      this.dcY = dc;
+
+      out[i] = Math.tanh(dc * (1.18 + exhDmg * 0.35)) * this.sOn;
+    }
+
+    return true;
+  }
+}
+registerProcessor('gavril-45-v8', Gavril45V8Processor);
+`;
+
+const AU={ctx:null,v8:null,imp:0,last:0,
+ init(){if(this.ctx)return;let c;try{c=new AudioContext({sampleRate:44100})}catch(e){c=new AudioContext()}this.ctx=c;
   this.m=c.createGain();this.m.gain.value=0;this.m.connect(c.destination);
-  this.o=[o('sawtooth'),o('triangle'),o('sawtooth')];const ws=c.createWaveShaper(),cv=new Float32Array(256).map((_,i)=>Math.tanh((i/128-1)*2.2));ws.curve=cv;
-  this.f=c.createBiquadFilter();this.f.Q.value=2.5;this.eg=c.createGain();this.eg.gain.value=0;this.o.forEach(x=>x.connect(ws));ws.connect(this.f);this.f.connect(this.eg);this.eg.connect(this.m);
-  this.lfo=o('square');this.lfo.frequency.value=25;this.ld=c.createGain();this.ld.gain.value=0;this.lfo.connect(this.ld);this.ld.connect(this.eg.gain);
   const nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.nb=nb;
   const loop=()=>{const s=c.createBufferSource();s.buffer=nb;s.loop=true;s.start();return s},bp=(f,q)=>{const b=c.createBiquadFilter();b.type='bandpass';b.frequency.value=f;b.Q.value=q;return b};
   this.sg=c.createGain();this.sg.gain.value=0;this.b1=bp(920,11);this.b2=bp(1780,14);const sn=loop();sn.connect(this.b1);sn.connect(this.b2);this.b1.connect(this.sg);this.b2.connect(this.sg);this.sg.connect(this.m);
   this.cg=c.createGain();this.cg.gain.value=0;const cn=loop();cn.connect(bp(1150,2)).connect(this.cg);this.cg.connect(this.m);this.engInit()},
- engInit(){const c=this.ctx,mk=(t,f)=>{const x=c.createOscillator();x.type=t;x.frequency.value=f;x.start();return x},bf=(t,f,q)=>{const b=c.createBiquadFilter();b.type=t;b.frequency.value=f;b.Q.value=q;return b},
- shp=n=>{const w=c.createWaveShaper(),cv=new Float32Array(512);for(let i=0;i<512;i++){const x=i/255.5-1;cv[i]=Math.pow(Math.max(0,(x-.55)/.45),n)*2-.5}w.curve=cv;return w};
- this.pa=mk('sawtooth',50);this.pb=mk('sawtooth',50.2);this.sb=mk('sine',25);this.jit=mk('sine',6.5);this.jg=c.createGain();this.jg.gain.value=0;this.jit.connect(this.jg);this.jg.connect(this.pa.frequency);this.jg.connect(this.pb.frequency);
- const mix=c.createGain(),gb=c.createGain();gb.gain.value=.7;this.pa.connect(shp(1.6)).connect(mix);this.pb.connect(shp(1.4)).connect(gb);gb.connect(mix);
- const hp=bf('highpass',28,.7);mix.connect(hp);this.eo=c.createGain();
- this.fm=[[95,3,1],[190,4,.8],[380,5,.55],[760,6,.3]].map(([f,q,g])=>{const b=bf('bandpass',f,q),gg=c.createGain();gg.gain.value=g;hp.connect(b);b.connect(gg);gg.connect(this.eo);return [b,f]});
- const sbg=c.createGain();sbg.gain.value=.5;this.sb.connect(sbg);sbg.connect(this.eo);
- this.el=bf('lowpass',1500,.8);this.egn=c.createGain();this.egn.gain.value=0;this.eo.connect(this.el);this.el.connect(this.egn);this.egn.connect(this.m);
- const ns=c.createBufferSource();ns.buffer=this.nb;ns.loop=true;ns.start();this.ib=bf('bandpass',900,.8);this.ig=c.createGain();this.ig.gain.value=0;ns.connect(this.ib);this.ib.connect(this.ig);this.ig.connect(this.m);
- this.wh=mk('sine',200);this.wg=c.createGain();this.wg.gain.value=0;this.wh.connect(this.wg);this.wg.connect(this.m)},
- eng(T,set){const rn=clamp((T.rpm-900)/(T.maxRpm-900),0,1),ff=Math.max(8,T.rpm/60*3*(.2+.8*T.on)),th=T.throttle;
-  set(this.pa.frequency,ff);set(this.pb.frequency,ff*1.004);set(this.sb.frequency,ff*.5);set(this.jg.gain,ff*(.006+engD*.03)*(1-rn*.7));
-  this.fm.forEach(([b,f])=>set(b.frequency,f*(.85+.5*rn)));set(this.el.frequency,380+rn*1300+th*1500);set(this.egn.gain,(.2+th*.22+rn*.08+exD*.22)*T.on);
-  set(this.ig.gain,th*(.02+.07*rn)*T.on);set(this.ib.frequency,500+rn*1800);set(this.wg.gain,clamp(T.speed/40,0,1)*.03);set(this.wh.frequency,T.speed*38+60)},
- up(T,hold){if(!this.ctx)return;const c=this.ctx,t=c.currentTime,set=(p,v)=>p.setTargetAtTime(v,t,.015),vol=(A()?.volume?.gain??1)*.5;
-  set(this.m.gain,hold||document.hidden?0:vol);const f0=T.rpm/60*3;set(this.o[0].frequency,f0);set(this.o[1].frequency,f0*.5);set(this.o[2].frequency,f0*2.005);
-  set(this.f.frequency,220+T.rpm/T.maxRpm*900+T.throttle*1800);set(this.eg.gain,0);this.eng(T,set);set(this.ld.gain,T.rpm>=T.maxRpm*.98?.08:0);
+ engInit(){const c=this.ctx;
+  this.egn=c.createGain();this.egn.gain.value=.75;this.egn.connect(this.m);
+  this.wh=c.createOscillator();this.wh.type='sine';this.wh.frequency.value=200;this.wh.start();
+  this.wg=c.createGain();this.wg.gain.value=0;this.wh.connect(this.wg);this.wg.connect(this.m);
+  if(c.audioWorklet){const u=URL.createObjectURL(new Blob([V8_WORKLET_SRC],{type:'application/javascript'}));
+   c.audioWorklet.addModule(u).then(()=>{URL.revokeObjectURL(u);
+    const n=new AudioWorkletNode(c,'gavril-45-v8',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[1]});
+    n.connect(this.egn);this.v8=n}).catch(e=>{URL.revokeObjectURL(u);console.warn('V8 AudioWorklet failed to load:',e)})}},
+ eng(T,set){if(this.v8){const p=this.v8.parameters,inGear=(curG!==0&&shT<=0)?1:.22,load=clamp(.12+T.throttle*(.58*inGear+.3),0,1);
+   set(p.get('rpm'),T.rpm);set(p.get('throttle'),T.throttle);set(p.get('load'),load);set(p.get('on'),T.on);
+   p.get('maxRpm').setValueAtTime(T.maxRpm,this.ctx.currentTime);p.get('engDmg').setValueAtTime(engD,this.ctx.currentTime);p.get('exhDmg').setValueAtTime(exD,this.ctx.currentTime)}
+  set(this.wg.gain,clamp(T.speed/40,0,1)*.03);set(this.wh.frequency,T.speed*38+60)},
+ up(T,hold){if(!this.ctx)return;const c=this.ctx,t=c.currentTime,set=(p,v)=>p.setTargetAtTime(v,t,.015),vol=(A()?.volume?.gain??1)*.55;
+  set(this.m.gain,hold||document.hidden?0:vol);this.eng(T,set);
   const sl=clamp((T.slip-.25)/.75,0,1)*clamp(T.speed/5,0,1);set(this.sg.gain,sl*.35);set(this.b1.frequency,920+clamp(T.speed/30,0,1)*140);set(this.b2.frequency,1780-clamp(T.speed/30,0,1)*140);
   set(this.cg.gain,T.scrape*clamp(T.speed/10,0,1)*.3)},
  hit(imp,crunch){if(!this.ctx||this.imp>=6)return;const c=this.ctx,t=c.currentTime;if(t-this.last<.045)return;this.last=t;this.imp++;const g=clamp(imp,.2,1.4)*.5;
