@@ -412,7 +412,7 @@ function musicTick(){const want=state!=='play'&&state!=='pause'&&!document.hidde
  if(want&&MUS.paused&&armedM)MUS.play().catch(()=>{});else if(!want&&MUS.volume<.003&&!MUS.paused)MUS.pause()}
 // ---- procedural audio ----
 const AU={ctx:null,imp:0,last:0,
- init(){if(this.ctx)return;const c=this.ctx=new AudioContext(),o=(t,g)=>{const x=c.createOscillator();x.type=t;x.start();return x};
+ init(){if(this.ctx)return;const c=this.ctx=new AudioContext({sampleRate:44100,latencyHint:'interactive'}),o=(t,g)=>{const x=c.createOscillator();x.type=t;x.start();return x};
   this.m=c.createGain();this.m.gain.value=0;this.m.connect(c.destination);
   this.o=[o('sawtooth'),o('triangle'),o('sawtooth')];const ws=c.createWaveShaper(),cv=new Float32Array(256).map((_,i)=>Math.tanh((i/128-1)*2.2));ws.curve=cv;
   this.f=c.createBiquadFilter();this.f.Q.value=2.5;this.eg=c.createGain();this.eg.gain.value=0;this.o.forEach(x=>x.connect(ws));ws.connect(this.f);this.f.connect(this.eg);this.eg.connect(this.m);
@@ -445,7 +445,6 @@ const AU={ctx:null,imp:0,last:0,
   if(crunch){const s=c.createBufferSource();s.buffer=this.nb;const b=c.createBiquadFilter();b.type='bandpass';b.frequency.value=450+Math.random()*650;b.Q.value=3.5;const r=c.createBiquadFilter();r.type='bandpass';r.frequency.value=2350;r.Q.value=12;
    const sgn=c.createGain();sgn.gain.setValueAtTime(g,t);sgn.gain.exponentialRampToValueAtTime(.001,t+.3);s.connect(b).connect(sgn);s.connect(r).connect(sgn);sgn.connect(this.m);s.start(t);s.stop(t+.35)}
   o.onended=()=>this.imp--}};
-const AU={ctx:null,init(){this.ctx??=new AudioContext({sampleRate:44100,latencyHint:'interactive'})}};
 const arm=()=>{AU.init();AU.ctx.resume()};addEventListener('keydown',arm,{once:true});addEventListener('pointerdown',arm,{once:true});
 // ---- state, input, UI ----
 let state='boot';const K={};let ign=true,gHold=0,clutchF=1,engD=0,exD=0,gearSel=0,fg=1,curG=0,shT=0,steerSign=1,cal=0,calLock=false,steer=0,camMode=0,camYaw=0,orbit=0,scrape=0,cd=0,dmgPct=0,rumble=0,slow=false,rollK=0,lastRum=0,GP=null,gpPrev=[];
