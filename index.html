@@ -714,15 +714,20 @@ function readInput(){IN.steer=(down('right')?1:0)-(down('left')?1:0);IN.thr=down
  gpPrev=g.buttons.map(b=>b.pressed)}
 // ---- simulation: 240 Hz ----
 let FD=1/240,MAXS=8,physCap=999;const rotv=(q,x,y,z)=>{const ux=q.y*z-q.z*y,uy=q.z*x-q.x*z,uz=q.x*y-q.y*x;return[x+2*(q.w*ux+q.y*uz-q.z*uy),y+2*(q.w*uy+q.z*ux-q.x*uz),z+2*(q.w*uz+q.x*uy-q.y*ux)]};
-const bq=new BABYLON.Quaternion();let spd=0,vf=0,stepN=0;const vyBuf=new Float32Array(32);
+const bq=new BABYLON.Quaternion();let spd=0,vf=0,stepN=0,wrC=0,wsp=0;const vyBuf=new Float32Array(32);
 function readBody(){const q=body.GetRotation();bq.set(q.GetX(),q.GetY(),q.GetZ(),q.GetW())}
+function wheelRpm(){let t=0,n=0;try{for(const i of(DRV.awd?[0,1,2,3]:[2,3])){t+=Math.abs(con.GetWheel(i).GetAngularVelocity());n++}}catch(e){return 0}return t/n*9.549}   // driven wheel speed, rad/s to rpm
 function stepOnce(live){
  readBody();const f=rotv(bq,0,0,1),v0=body.GetLinearVelocity(),ax=v0.GetX(),ay=v0.GetY(),az=v0.GetZ();vf=ax*f[0]+ay*f[1]+az*f[2];spd=Math.hypot(ax,ay,az);
  let fw=0,br=0;
  if(live){if(ARCADE){if(IN.thr>.1){if(vf<-1)br=1;else fw=IN.thr}if(IN.brk>.1){if(vf>1)br=1;else fw=-IN.brk}}
-  else{br=IN.brk;fw=IN.thr>.02?(gearSel<0?-1:1)*IN.thr:(gearSel&&!br&&spd<2.2?(gearSel<0?-.07:.07):0)}}
+  else{br=IN.brk;fw=IN.thr>.02?(gearSel<0?-1:1)*IN.thr:0}}
  if(!ARCADE){const rpm=ctrl.GetEngine().GetCurrentRPM();if(gearSel===1){fg=autoGear(rpm,fw,br,fg)}else fg=1;
-  const cmd=gearSel<0?-1:gearSel===0?0:fg;if(cmd!==curG){curG=cmd;shT=.2}shT-=FD;gHold-=FD;try{ctrl.GetTransmission().Set(curG,shT>0?0:clutchF)}catch(e){}}
+  const cmd=gearSel<0?-1:gearSel===0?0:fg;if(cmd!==curG){curG=cmd;shT=.2}shT-=FD;gHold-=FD;if(!(stepN&3))wrC=wheelRpm();const wi=wrC*(curG>0?GR[curG]:2.9)*3.7;let cl=1;   // wi = engine rpm the wheels would impose through gearbox and diff
+  if(curG!==0){if(Math.abs(fw)>.02)cl=lerp(.45,1,clamp((wi-700)/1100,0,1));      // launch: clutch slips until the wheels catch up
+   else if(wi>1050)cl=.35;                                                          // coasting above idle: engine braking
+   else cl=(spd<1.3&&!br)?.18:0}                                                     // below idle speed: small idle creep, then the engine lets go
+  try{ctrl.GetTransmission().Set(curG,shT>0?0:clutchF*cl)}catch(e){}}
  const tgt=live?IN.steer:0;steer=lerp(steer,tgt,1-Math.exp(-FD*(IN.analog?22:(tgt?7:11))));
  const jin=steer/(1+spd/20)*steerSign;const VS=vehState(FD,fw,live);ctrl.SetDriverInput(fw*VS.pf,clamp(jin+VS.sb,-1,1),br*VS.bk,live&&IN.hand?1:0);T.throttle=Math.abs(fw);
  if(rollK>0&&spd>.3){const m=rollK*15680*Math.min(1,spd/1.5)/spd;FV.Set(-ax*m,0,-az*m);bi.AddForce(body.GetID(),FV)}
@@ -781,7 +786,7 @@ function frame(now){
  rumble=Math.max(0,rumble-dt*2.5);
  if(GP?.vibrationActuator&&now-lastRum>110&&!hold){const s=Math.max(rumble,T.slip>.5&&spd>4?.25:0);if(s>.04){try{GP.vibrationActuator.playEffect('dual-rumble',{duration:100,strongMagnitude:Math.min(1,s),weakMagnitude:Math.min(1,s*.7)})}catch(e2){}lastRum=now}}
  // HUD
- if(state!=='menu'){mmUpdate(px,pz,f);hudDrv();$('spd').textContent=Math.round(spd*(S.units==='kph'?3.6:2.237));$('unit').textContent=S.units==='kph'?'km/h':'mph';$('gear').textContent=ARCADE?(gear<0?'R':gear===0?'N':gear):(gearSel<0?'R':gearSel===0?'N':'D'+curG);const r=clamp(T.rpm*T.on/8000,0,1)*100;if(Math.abs(r-gaugeP)>.5){gaugeP=r;$('rp').setAttribute('stroke-dasharray',r+' 100');$('rp').style.stroke=r>68?'#ff4a3a':''}
+ if(state!=='menu'){mmUpdate(px,pz,f);hudDrv();{let ws=0;try{for(let i=0;i<4;i++)ws+=Math.abs(con.GetWheel(i).GetAngularVelocity())}catch(e){}wsp+=(ws/4*vC.r-wsp)*.35}$('spd').textContent=Math.round(wsp*(S.units==='kph'?3.6:2.237));$('unit').textContent=S.units==='kph'?'km/h':'mph';$('gear').textContent=ARCADE?(gear<0?'R':gear===0?'N':gear):(gearSel<0?'R':gearSel===0?'N':'D'+curG);const r=clamp(T.rpm*T.on/8000,0,1)*100;if(Math.abs(r-gaugeP)>.5){gaugeP=r;$('rp').setAttribute('stroke-dasharray',r+' 100');$('rp').style.stroke=r>68?'#ff4a3a':''}
   dmgPct=Math.min(100,dmgSum/14*100);$('dmg').textContent=`Body integrity ${Math.round(100-dmgPct)}%`;if(!(++fc%20))$('fps').textContent=Math.round(1000/ema)+' FPS · '+gpuMode+' · '+Math.round(1/FD)+' Hz physics'}
  // adaptive render scale (Auto preset only)
  if(S.preset==='auto'&&state==='play'&&!(fc%150)&&ema>(1000/(S.fps||60))*1.25&&S.scale>50){S.scale-=5;gfx()}
