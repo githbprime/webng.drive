@@ -566,7 +566,7 @@ function frame(now){
    const amt=!hc2?0:S0.fx?clamp(spd/14,0,1)*(.3+.7*clamp(sl,0,1)):clamp((sl-.3)/.5,0,1)*clamp(spd/4+T.throttle*.5,0,1);fx.ps.emitRate=amt*55;fx.ps.updateSpeed=.02*(slow?.5:1)}}
  // brake / reverse lamps
  {const bk=!hold&&(IN.brk>.1||IN.hand>0),rv=curG<0,ls=(bk?'b':'n')+(rv?'r':'');if(lampT&&ls!==lampState){lampState=ls;lampT.emissiveColor=bk?C3(1,.1,.06):rv?C3(.75,.7,.6):C3(.28,.03,.02)}}
- syncDyn();AU.up(T,hold);
+ syncDyn();AU.up(T,hold);musicTick();
  // camera
  const vv=[v.GetX(),v.GetY(),v.GetZ()];
  if(state==='menu'||state==='boot'){orbit+=dt*.12;cam.upVector.set(0,1,0);cam.position.set(px+Math.sin(orbit)*9,py+3,pz+Math.cos(orbit)*9);cam.setTarget(new BABYLON.Vector3(px,py+.8,pz))}
