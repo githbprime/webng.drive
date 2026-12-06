@@ -1,66 +1,94 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>WebNG.drive</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:ital,wght@0,400;0,600;0,700;0,800;1,700;1,800&display=swap" rel="stylesheet">
 <script src="coi-serviceworker.js"></script>
 <script src="https://studioswick.github.io/Arbiter/vendor/babylon.js"></script>
 <style>
-:root{--bg:#0d1115;--panel:#141a20ee;--line:#2a343e;--ink:#e8edf1;--dim:#8d9aa6;--amber:#ffb21e;--blue:#2f6fd6;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-*{box-sizing:inherit}html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.4 Barlow,system-ui,sans-serif;overflow:hidden;user-select:none}
-#c{position:fixed;inset:0;width:100%;height:100%;outline:0;display:block}
-[hidden]{display:none!important}
-.scr{position:fixed;inset:0;display:flex}
-#load{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:9;text-align:center;padding:0 20px}
-.mark{font:700 64px/1 'Barlow Condensed',Impact,sans-serif;letter-spacing:.01em}.mark i{font-style:normal;color:var(--amber)}
-.bar{width:260px;height:4px;background:var(--line)}.bar i{display:block;height:100%;width:0;background:var(--amber);transition:width .3s}
-#menu{background:linear-gradient(90deg,#0d1115f2 0,#0d1115b0 34%,transparent 62%);flex-direction:column;justify-content:center;padding:0 7vw;z-index:3}
-#menu .mark{font-size:clamp(48px,8vw,96px)}#menu p{margin:6px 0 34px;color:var(--dim);font-size:18px}
-.item{display:block;width:min(340px,80vw);text-align:left;background:none;border:0;border-left:4px solid transparent;color:var(--ink);font:500 30px/1 'Barlow Condensed',sans-serif;padding:12px 18px;cursor:pointer}
-.item:hover,.item:focus-visible{border-left-color:var(--amber);background:linear-gradient(90deg,#ffb21e26,transparent);outline:0}
-#foot{position:fixed;left:7vw;bottom:22px;color:var(--dim);font-size:14px}
-#esc{background:#0a0d1099;align-items:center;justify-content:center;z-index:4;backdrop-filter:blur(5px)}
-.card{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--amber);padding:22px 26px;min-width:min(380px,92vw);max-height:88vh;overflow:auto}
-.card h2{margin:0 0 12px;font:700 32px/1 'Barlow Condensed',sans-serif}
-#opts{background:#0a0d10b3;align-items:center;justify-content:center;z-index:5}#opts .card{width:min(640px,94vw)}
-.tabs{display:flex;gap:4px;margin:0 0 14px;border-bottom:1px solid var(--line)}
-.tab{background:none;border:0;color:var(--dim);font:500 22px 'Barlow Condensed',sans-serif;padding:8px 16px;cursor:pointer;border-bottom:3px solid transparent}.tab.on{color:var(--ink);border-color:var(--amber)}
-.row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid #1d252d}
-.row label{flex:1}.row small{display:block;color:var(--dim);font-size:13px}
-select,.key,.btn{background:#0d1115;color:var(--ink);border:1px solid var(--line);padding:7px 12px;font:inherit;min-width:130px;cursor:pointer}
-.key.wait{border-color:var(--amber);color:var(--amber)}input[type=range]{accent-color:var(--amber);width:170px}
-.btn{margin-top:14px;font:500 20px 'Barlow Condensed',sans-serif}.btn:hover{border-color:var(--amber)}
-#hud{position:fixed;inset:0;pointer-events:none;z-index:2}
-#gauge{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:230px;height:130px;text-align:center}
-#gauge svg{position:absolute;inset:0;width:100%}.tr,.fl{fill:none;stroke-width:9}.tr{stroke:#ffffff26}.fl{stroke:var(--amber)}
-#spd{position:absolute;left:0;right:0;top:44px;font:700 52px/1 'Barlow Condensed',sans-serif}#unit{position:absolute;left:0;right:0;top:96px;color:var(--dim);font-size:14px}
-#gear{position:absolute;right:-46px;bottom:16px;width:42px;height:42px;display:grid;place-items:center;background:var(--panel);border:2px solid var(--amber);font:700 26px 'Barlow Condensed',sans-serif}
-#plate{position:absolute;left:20px;bottom:20px;background:#f4f4f0;color:#1b2a55;border:3px solid #1b2a55;border-radius:6px;padding:2px 14px;font:700 28px/1.2 'Barlow Condensed',sans-serif;letter-spacing:.08em}
-#dmg{position:absolute;left:20px;bottom:70px;color:var(--dim);font-size:14px}#fps{position:absolute;right:16px;top:12px;color:var(--dim);font-size:13px}
-#drv{position:absolute;left:16px;top:12px;color:var(--dim);font-size:13px;letter-spacing:.02em}#drv b{color:var(--amber);font-weight:500}
-#hint{position:absolute;right:20px;bottom:20px;color:var(--dim);font-size:13px;text-align:right}
-#comp{position:absolute;left:20px;bottom:100px;font-size:12px;color:var(--dim)}#comp div{display:flex;gap:6px;align-items:center;justify-content:space-between;min-width:150px}#comp b{display:block;width:64px;height:5px;background:#ffffff22}#comp i{display:block;height:100%}
-#toast{position:fixed;top:24px;left:50%;transform:translateX(-50%);background:var(--panel);border-left:4px solid var(--amber);padding:10px 20px;z-index:8}
-@media(max-width:600px){#gauge{transform:translateX(-50%) scale(.8);bottom:6px}#hint{display:none}}
+:root{--bg:#101214;--pn:#17191cee;--ln:#33373c;--ink:#f1f1f1;--dim:#9aa0a6;--or:#ff6a1a;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit}html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.35 Overpass,system-ui,sans-serif;overflow:hidden;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;outline:0;display:block}[hidden]{display:none!important}button{font:inherit;color:inherit}
+.scr{position:fixed;inset:0;display:flex}.sl{display:inline-block;width:10px;height:1.1em;background:var(--or);transform:skewX(-20deg);margin:0 9px -.2em}
+.bg{position:fixed;inset:0;background:radial-gradient(ellipse 70% 40% at 75% 100%,#5b4c40 0,transparent 70%),radial-gradient(ellipse 60% 30% at 20% 100%,#6d5d4d 0,transparent 70%),linear-gradient(#5d86b3 0,#9db8d0 48%,#b09a82 74%,#5b4a3b 100%)}
+#cfg .bg{filter:blur(6px) brightness(.5)}
+#menu{flex-direction:column;align-items:center;justify-content:center;gap:26px;z-index:3}
+.logo{position:relative;background:#fff;color:#1b1b1b;font:italic 800 clamp(26px,4vw,42px)/1 Overpass,sans-serif;padding:8px 44px}.logo em{font-style:italic;color:var(--or)}
+.logo:before,.logo:after{content:"";position:absolute;top:0;bottom:0;width:24px;background:var(--or)}.logo:before{left:-30px;transform:skewX(-20deg)}.logo:after{right:-30px;transform:skewX(-20deg)}
+.mg{position:relative;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;width:min(880px,94vw)}
+.tl{position:relative;border:0;text-align:left;padding:0;cursor:pointer;color:#fff;min-height:clamp(64px,9vw,104px);background:linear-gradient(160deg,var(--a,#3a4350),var(--b,#1d2128))}
+.tl span{position:absolute;left:12px;bottom:8px;font:italic 700 16px Overpass,sans-serif;text-shadow:0 1px 3px #000}
+.tl:hover,.tl:focus-visible,.tl.on{outline:0;box-shadow:inset 0 0 0 2px var(--or)}
+.tl.lk{filter:saturate(.3) brightness(.75);cursor:default}.tl.lk:hover{box-shadow:none}.tl.lk:after{content:"Soon";position:absolute;top:6px;right:6px;font-size:11px;background:#0009;padding:1px 6px}
+.tl.nw:after{content:"New";position:absolute;top:5px;right:7px;font:700 11px Overpass,system-ui,sans-serif;color:#6aa7ff}
+.side{display:flex;flex-direction:column;gap:4px;justify-content:flex-end}.bt{background:#5d6166d9;border:0;padding:10px 12px;text-align:center;cursor:pointer}.bt:hover{background:#7a7f85}.bt.rd{background:#c4513a}.bt.rd:hover{background:#dd6248}
+#foot{position:relative;color:#fffb;font-size:12px;text-shadow:0 1px 2px #000;text-align:center;padding:0 10px}
+#cfg{flex-direction:column;z-index:3;padding:8px 3vw 36px}.crumb{position:relative;display:flex;gap:9px;align-items:center;font-size:13px;color:#ddd;height:34px}.crumb button{background:#000a;border:1px solid var(--ln);padding:3px 14px;cursor:pointer}
+.cm{position:relative;flex:1;min-height:0;display:flex;gap:6px;margin:6px 0 8px}.pn{background:var(--pn);padding:8px 10px;overflow:auto}.pn.m{flex:1}.pn.s{width:min(300px,36vw)}
+.pn h2{margin:0 0 6px;font:italic 800 20px Overpass,system-ui,sans-serif;display:flex;align-items:center}.pn h2:before,.pn h3:before{content:"";width:6px;height:1em;background:var(--or);transform:skewX(-20deg);margin-right:9px}
+.pn h3{margin:12px 0 5px;font:700 13px Overpass,system-ui,sans-serif;display:flex;align-items:center}.pn h3:before{width:4px;margin-right:7px}.dm{color:#c7c9cc;font-size:13px;margin:6px 0 10px}
+.tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:4px}.tg .tl{min-height:76px}.tg .tl span{font-size:12px;bottom:5px;left:7px}
+.stp{position:relative;display:flex;align-items:stretch;background:#090a0cf2;height:56px;margin:0 -3vw;padding-left:3vw}
+.sb{background:none;border:0;border-bottom:4px solid transparent;padding:0 22px;cursor:pointer;color:var(--dim);font-weight:600}.sb.on{color:#fff;border-color:var(--or);background:#ffffff10}
+.go{margin-left:auto;background:var(--or);border:0;padding:0 7vw 0 56px;cursor:pointer;font:italic 800 26px Overpass,system-ui,sans-serif;clip-path:polygon(24px 0,100% 0,100% 100%,0 100%)}.go:hover{background:#ff8444}
+#opts{background:#0a0c0eee;flex-direction:column;z-index:6;padding:14px 4vw 46px}.obar{display:flex;align-items:center;gap:14px}.bk{background:#000a;border:1px solid var(--ln);padding:6px 16px;cursor:pointer}
+.obar h1{margin:0;font:italic 800 30px Overpass,system-ui,sans-serif;display:flex;align-items:center}.obar h1:before{content:"";width:7px;height:28px;background:var(--or);transform:skewX(-20deg);margin-right:10px}
+.tabs{display:flex;margin:10px 0;background:#000a;width:max-content;max-width:100%}.tab{background:none;border:0;padding:9px 20px;cursor:pointer;color:var(--dim)}.tab.on{background:var(--or);color:#fff}
+#ob{flex:1;min-height:0;overflow:auto;background:var(--pn);padding:4px 16px;max-width:900px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 6px;border-bottom:1px solid #26292d}.row label{flex:1}.row small{display:block;color:var(--dim);font-size:12px}
+select,.key,.btn{background:#25282c;color:var(--ink);border:0;border-bottom:2px solid var(--or);padding:7px 12px;min-width:140px;cursor:pointer}.key.wait{background:var(--or)}input[type=range]{accent-color:var(--or);width:190px}.btn{margin:12px 0}
+#sbar{position:fixed;left:0;right:0;bottom:0;height:36px;background:#0b0c0df2;display:flex;align-items:center;justify-content:space-between;padding:0 18px;z-index:7;font-size:13px}
+.kc{border:1px solid #aaa;border-radius:4px;padding:0 7px;font-size:12px;margin-right:5px}
+#esc{background:linear-gradient(90deg,#000d,#0005 55%,transparent);flex-direction:column;justify-content:center;padding:0 6vw;z-index:4}#esc h2{font:italic 800 34px Overpass,system-ui,sans-serif;margin:0 0 14px}
+.item{display:block;width:min(360px,86vw);text-align:left;background:none;border:0;border-left:5px solid transparent;font:600 19px Overpass,system-ui,sans-serif;padding:11px 16px;cursor:pointer}.item:hover,.item:focus-visible{border-left-color:var(--or);background:linear-gradient(90deg,#ff6a1a33,transparent);outline:0}
+#load{position:fixed;inset:0;z-index:9;background:radial-gradient(ellipse at 72% 38%,#3d1517 0,#15100f 60%,#0b0b0b 100%)}
+#lic{position:absolute;left:5vw;top:38%;display:flex;gap:14px}#lic i{width:54px;height:54px;border:3px solid #7a431b;border-radius:10px;display:grid;place-items:center;color:#7a431b;transition:.3s}
+#lic i.on{border-color:var(--or);color:var(--or);box-shadow:0 0 14px #ff6a1a55}#lic svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.lbar{position:absolute;left:5vw;top:calc(38% + 72px);width:min(350px,60vw);height:20px;background:#ffffff22;transform:skewX(-20deg)}.lbar i{display:block;height:100%;width:0;background:var(--or);transition:width .3s}
+#lt{position:absolute;left:5vw;top:calc(38% + 104px);font:italic 800 clamp(22px,3.2vw,38px) Overpass,system-ui,sans-serif;color:#d0d0d0;max-width:80vw}
+.tips{position:absolute;left:0;right:0;bottom:7%;padding:16px 5vw;background:#000a;display:flex;align-items:center;gap:16px}.tips b{font:italic 800 28px Overpass,system-ui,sans-serif;color:#bbb}.tips p{margin:0;max-width:46ch;font-size:clamp(14px,1.5vw,18px)}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:2}#hud>*{text-shadow:0 1px 2px #000}
+#fps{position:absolute;left:10px;top:6px;color:#fffc;font-size:11px}#drv{position:absolute;left:10px;top:22px;color:#fffc;font-size:12px}#drv b{color:var(--or);font-weight:600}#plate{display:none}
+#hint{position:absolute;right:14px;top:8px;color:#fffa;font-size:12px;text-align:right}
+#comp{position:absolute;left:18px;bottom:198px;font-size:12px;color:#fffc}#comp div{display:flex;gap:6px;align-items:center;justify-content:space-between;min-width:150px}#comp b{display:block;width:64px;height:5px;background:#ffffff22}#comp i{display:block;height:100%}
+#dmg{position:absolute;left:18px;bottom:178px;color:#fffc;font-size:12px}#mml{position:absolute;left:20px;bottom:156px;font-size:12px;color:#fff}
+#mmw{position:absolute;left:18px;bottom:18px;width:132px;height:132px;border-radius:50%;overflow:hidden;border:3px solid #ffffffcc;background:#233;box-shadow:0 2px 10px #0008}
+#mmi{position:absolute;width:480px;height:480px}#mmc{width:480px;height:480px;display:block}#mmw .car{position:absolute;left:50%;top:50%;border:6px solid transparent;border-bottom:14px solid var(--or);border-top:0;transform:translate(-50%,-55%)}
+#gauge{position:absolute;right:18px;bottom:18px;width:188px;height:188px;border-radius:50%;background:radial-gradient(#0d0e10f2 55%,#0d0e10b0);text-align:center;box-shadow:0 2px 12px #000a}#gauge svg{position:absolute;inset:0;width:100%;height:100%}
+.tr,.fl{fill:none;stroke-width:7}.tr{stroke:#ffffff22}.fl{stroke:var(--or)}.tk{fill:#ddd;font:600 10px Overpass,system-ui,sans-serif;text-anchor:middle}
+#spd{position:absolute;left:0;right:0;top:64px;font:700 46px/1 Overpass,system-ui,sans-serif}#unit{position:absolute;left:0;right:0;top:114px;color:#bbb;font-size:12px}#gear{position:absolute;left:0;right:0;top:132px;font:800 22px Overpass,system-ui,sans-serif;color:var(--or)}#rpmu{position:absolute;left:0;right:0;top:46px;font-size:9px;color:#aaa}
+#rad{flex-direction:column;align-items:center;background:#0008;backdrop-filter:blur(4px);z-index:5;padding-top:5vh}.rh{font:italic 800 26px Overpass,system-ui,sans-serif;text-align:center}.rh small{display:block;font:400 13px Overpass,system-ui,sans-serif;color:#bbb}
+#rtabs{display:flex;gap:5px;margin:12px 0;flex-wrap:wrap;justify-content:center}#rtabs button{background:#000b;border:0;border-bottom:3px solid transparent;padding:9px 14px;cursor:pointer;min-width:70px}#rtabs button.on{border-color:var(--or);background:#2a4a6e}
+#rsv{width:min(400px,56vh);height:min(400px,56vh)}#rsv path{fill:#0c0e10e6;stroke:#ffffff18;cursor:pointer}#rsv path:hover,#rsv path.on{fill:#2f5b8a}#rsv path.dis{fill:#0c0e1099;cursor:default}
+#rsv text{fill:#fff;font:600 11px Overpass,system-ui,sans-serif;text-anchor:middle;pointer-events:none}#rdesc{background:#000c;padding:6px 18px;font-size:13px;min-height:1.6em;margin-top:6px}
+#toast{position:fixed;top:24px;left:50%;transform:translateX(-50%);background:#17191cf2;border-left:4px solid var(--or);padding:10px 20px;z-index:12}
+@media(max-width:600px){#gauge{transform:scale(.8);transform-origin:100% 100%;bottom:6px}#hint{display:none}}
 </style></head><body>
 <canvas id="c" tabindex="0"></canvas>
 <div id="hud" hidden><div id="fps"></div><div id="drv"></div><div id="plate"></div><div id="dmg"></div><div id="comp"></div><div id="hint"></div>
-<div id="gauge"><svg viewBox="0 0 180 100"><path class="tr" pathLength="100" d="M10 90A80 80 0 0 1 170 90"/><path id="rp" class="fl" pathLength="100" stroke-dasharray="0 100" d="M10 90A80 80 0 0 1 170 90"/></svg><b id="spd">0</b><span id="unit">mph</span><div id="gear">N</div></div></div>
-<div id="load"><div class="mark">WebNG<i>.drive</i></div><div class="bar"><i id="lb"></i></div><p id="lt">Starting up</p></div>
-<nav id="menu" class="scr" hidden><div class="mark">WebNG<i>.drive</i></div><p>Soft-body driving in your browser</p>
-<button class="item" data-a="play">Freeroam</button><button class="item" data-a="opts">Options</button><button class="item" data-a="quit">Exit game</button><div id="foot"></div></nav>
-<div id="esc" class="scr" hidden><div class="card"><h2>Paused</h2>
-<button class="item" data-a="resume">Resume</button><button class="item" data-a="reset">Reset and repair vehicle</button><button class="item" data-a="upright">Upright recover (keep damage)</button><button class="item" data-a="reload">Reload map</button><button class="item" data-a="opts">Options</button><button class="item" data-a="home">Main menu</button><button class="item" data-a="quit">Exit game</button></div></div>
-<div id="opts" class="scr" hidden><div class="card"><h2>Options</h2><div class="tabs"><button class="tab on" data-t="ctl">Controls</button><button class="tab" data-t="veh">Vehicle</button><button class="tab" data-t="gfx">Graphics</button></div><div id="ob"></div><button class="btn" data-a="close">Done</button></div></div>
+<div id="mmw"><div id="mmi"><canvas id="mmc" width="240" height="240"></canvas></div><i class="car"></i></div><div id="mml">West Coast, USA</div>
+<div id="gauge"><svg viewBox="0 0 200 200"><path class="tr" pathLength="100" d="M40.6 159.4A84 84 0 1 1 159.4 159.4"/><path id="rp" class="fl" pathLength="100" stroke-dasharray="0 100" d="M40.6 159.4A84 84 0 1 1 159.4 159.4"/><g id="ticks"></g></svg><span id="rpmu">x1000 RPM</span><b id="spd">0</b><span id="unit">mph</span><div id="gear">N</div></div></div>
+<nav id="menu" class="scr"><div class="bg"></div><div class="logo">WebNG<em>.drive</em></div>
+<div class="mg"><button class="tl nw" style="grid-column:span 5;--a:#8a5530;--b:#1c1410;min-height:clamp(90px,13vw,150px)" data-a="fr"><span>Freeroam</span></button>
+<button class="tl lk" style="grid-column:span 4" data-a="soon"><span>Quick-Start Experiences</span></button><button class="tl lk" style="grid-column:span 3" data-a="soon"><span>Split-Screen</span></button>
+<button class="tl lk" style="grid-column:span 2" data-a="soon"><span>Career</span></button><button class="tl lk" style="grid-column:span 2" data-a="soon"><span>Gameplay Selector</span></button><button class="tl lk" style="grid-column:span 2" data-a="soon"><span>Rally</span></button><button class="tl lk" style="grid-column:span 2" data-a="soon"><span>More...</span></button>
+<div class="side" style="grid-column:span 4"><button class="bt" data-a="opts">Options</button><button class="bt" data-a="soon">Credits</button><button class="bt rd" data-a="quit">Quit</button></div></div><div id="foot"></div></nav>
+<div id="cfg" class="scr" hidden><div class="bg"></div><div class="crumb"><button data-a="cfgback">&lsaquo; Back</button><span>Menu</span>&rsaquo;<span>Freeroam Configurator</span>&rsaquo;<b id="crumb">Location</b></div>
+<div class="cm"><div class="pn m" id="cpane"></div><div class="pn s" id="cside"></div></div><div class="stp" id="stp"></div></div>
+<div id="esc" class="scr" hidden><h2>Paused</h2><button class="item" data-a="resume">Resume</button><button class="item" data-a="reset">Reset and repair vehicle</button><button class="item" data-a="upright">Upright recover (keep damage)</button><button class="item" data-a="reload">Reload map</button><button class="item" data-a="opts">Options</button><button class="item" data-a="home">Main menu</button><button class="item" data-a="quit">Exit game</button></div>
+<div id="rad" class="scr" hidden><div class="rh">Freeroam Actions<small id="rcat"></small></div><div id="rtabs"></div><svg id="rsv" viewBox="-160 -160 320 320"></svg><div id="rdesc"></div></div>
+<div id="opts" class="scr" hidden><div class="obar"><button class="bk" data-a="close">&lsaquo; Back</button><h1>Options</h1></div><div class="tabs"><button class="tab on" data-t="ctl">Controls</button><button class="tab" data-t="aud">Audio</button><button class="tab" data-t="gfx">Display</button></div><div id="ob"></div></div>
+<div id="sbar"><div><span id="sbu"></span><i class="sl"></i>Alpha v0.1<i class="sl"></i></div><div><span class="kc">ESC</span>Back</div></div>
+<div id="load" hidden><div id="lic"></div><div class="lbar"><i id="lb"></i></div><div id="lt">Loading...</div><div class="tips"><b>TIPS:</b><p id="tip"></p><span class="kc" id="tipk"></span></div></div>
 <div id="toast" hidden></div>
 <script>
 (async()=>{
 const $=i=>document.getElementById(i),A=()=>window.Arbiter,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t;
-const prog=(p,t)=>{$('lb').style.width=p+'%';$('lt').textContent=t};
+const prog=(p,t)=>{$('lb').style.width=p+'%';$('lt').textContent=t;document.querySelectorAll('#lic i').forEach((e,k)=>e.classList.toggle('on',p>=k*18))};
 const TRUCK_URL='assets/webng_truck.glb';
 const MUSIC_URL='assets/webngdrive-soundtrack.mp3';
 const ARCADE=false; // arcade auto-gearbox is stowed: flip to true to bring it back
-const DK={ign:'KeyI',up:'KeyX',down:'KeyZ',throttle:'KeyW',brake:'KeyS',left:'KeyA',right:'KeyD',hand:'Space',reset:'KeyR',upright:'KeyU',cam:'KeyC',drive:'KeyF',lock:'KeyG',slow:'KeyT',setup:'KeyV'};
-const LBL={throttle:'Accelerate',brake:'Brake and reverse',left:'Steer left',right:'Steer right',hand:'Handbrake',reset:'Reset and repair',upright:'Upright recover (keeps damage)',cam:'Change camera',up:'Shift up (R, N, D)',down:'Shift down (D, N, R)',ign:'Ignition on/off',drive:'Toggle 2WD / 4WD',lock:'Differential lock (open, rear, all)',slow:'Slow motion',setup:'Next vehicle setup'};
+const DK={ign:'KeyI',up:'KeyX',down:'KeyZ',throttle:'KeyW',brake:'KeyS',left:'KeyA',right:'KeyD',hand:'Space',reset:'KeyR',upright:'KeyU',cam:'KeyC',drive:'KeyF',lock:'KeyG',slow:'KeyT',setup:'KeyV',radial:'KeyE'};
+const LBL={throttle:'Accelerate',brake:'Brake and reverse',left:'Steer left',right:'Steer right',hand:'Handbrake',reset:'Reset and repair',upright:'Upright recover (keeps damage)',cam:'Change camera',up:'Shift up (R, N, D)',down:'Shift down (D, N, R)',ign:'Ignition on/off',drive:'Toggle 2WD / 4WD',lock:'Differential lock (open, rear, all)',slow:'Slow motion',setup:'Next vehicle setup',radial:'Radial menu'};
 const ALT={throttle:'ArrowUp',brake:'ArrowDown',left:'ArrowLeft',right:'ArrowRight'};
 let S={keys:{...DK},preset:'auto',scale:100,fps:60,shadows:true,fov:70,units:'mph',veh:'stock'},first=true;
 try{const r=localStorage.getItem('webng');if(r){first=false;Object.assign(S,JSON.parse(r));S.keys={...DK,...S.keys}}}catch(e){}
@@ -81,6 +109,44 @@ $('foot').textContent=`Detected ${cores} cores, ${mem}+ GB, ${gpu.replace(/ANGLE
 const nm=A()?.username;const PLATES=['ABC-123','XXX-000','ZZZ-999','QQQ-111'];
 const plate=(nm&&nm!=='N/A')?nm.toUpperCase().slice(0,8):PLATES[Math.floor(Math.random()*PLATES.length)];
 $('plate').textContent=plate;
+// ---- front end: menus, configurator and options run before anything heavy loads ----
+let wait=null,feActive=true,gameReady=false,inGame=false,feDone;
+const show=(id,v)=>$(id).hidden=!v,ACT={},gfxSafe=()=>{if(gameReady)gfx();else save()};
+const MUS=new Audio(MUSIC_URL);MUS.loop=true;MUS.volume=0;let armedM=false;
+addEventListener('pointerdown',()=>armedM=true,{once:true});addEventListener('keydown',()=>armedM=true,{once:true});
+function musicTick(){const want=!inGame&&!document.hidden&&!A()?.paused,tv=want?(A()?.volume?.gain??1)*(S.mvol??55)/100:0;
+ MUS.volume=clamp(MUS.volume+clamp(tv-MUS.volume,-.015,.015),0,1);
+ if(want&&MUS.paused&&armedM)MUS.play().catch(()=>{});else if(!want&&MUS.volume<.003&&!MUS.paused)MUS.pause()}
+setInterval(musicTick,33);
+const LI=['<path d="M3 17c3-4 5 3 9-1s6 2 9-2M12 4v8m-3-3 3 3 3-3"/>','<path d="M2 19 9 7l4 7 3-4 6 9z"/>','<path d="M12 3 6 12h4l-4 6h12l-4-6h4zM12 18v3"/>','<path d="M5 5h14v14H5zM5 12h14M12 5v14"/>','<path d="M9 3 4 21M15 3l5 18M12 6v3m0 3v3"/>','<circle cx="7" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><circle cx="12" cy="17" r="3"/><path d="M9 10l2 5m4-4-2 4"/>'];
+$('lic').innerHTML=LI.map(p=>`<i><svg viewBox="0 0 24 24">${p}</svg></i>`).join('');
+{let t='';for(let i=0;i<=8;i++){const a=(135+i*33.75)*Math.PI/180;t+=`<text class="tk" x="${100+70*Math.cos(a)}" y="${100+70*Math.sin(a)+3}">${i}</text>`}$('ticks').innerHTML=t}
+const TIPS=[['Press E to open the radial menu: repair, setups and more.','E'],['Many vehicles are not suited for spirited driving in stock form. Try the Street / drift setup.',''],['You start in neutral. X shifts into drive, Z shifts into reverse.','X'],['Reset and repair with R, or flip upright and keep the damage with U.','R'],['The Off-road crawler setup has 4WD and locked diffs for mud and sand.','F']];
+const CF={step:0,veh:S.veh||'stock'},CP={stock:[0,0],crawler:[1,2],drift:[0,1],derby:[0,0]},
+ CFV=[['stock','Stock','Factory D-Series: rear drive, road springs, open diff.'],['crawler','Off-road crawler','Lifted, 4WD, locked diffs, big soft tyres.'],['drift','Street / drift','Lowered, stiff, rear drive, locked rear diff.'],['derby','Derby','Stripped panels, soft springs, rear drive.']],
+ LV=[['utah','Utah, USA'],['italy','Italy'],['jv','Johnson Valley'],['isle','Small Island']],
+ tl=(id,n,c,a)=>`<button class="tl ${c}" data-a="${a}" data-id="${id}"><span>${n}</span></button>`,opt=(v,l,c)=>`<option value="${v}"${v===c?' selected':''}>${l}</option>`;
+function cfgGo(n){CF.step=n;cfgRender()}
+function cfgRender(){const st=CF.step,P=$('cpane'),D=$('cside');$('crumb').textContent=['Location','Vehicle','Configuration'][st];
+ $('stp').innerHTML=['Level','Vehicle','Config'].map((l,i)=>`<button class="sb${i===st?' on':''}" data-a="step" data-id="${i}">${l}</button>`).join('')+'<button class="go" data-a="start">Start Freeroam</button>';
+ if(st===0){P.innerHTML=`<h2>Select Level</h2><h3>Recent</h3><div class="tg">${tl('coast','West Coast, USA','on','plv')}</div><h3>Freeroam</h3><div class="tg">${tl('coast','West Coast, USA','on','plv')}${LV.map(([id,n])=>tl(id,n,'lk','soon')).join('')}</div>`;
+  D.innerHTML='<h2>Info</h2><b>West Coast, USA</b><p class="dm">Coastal highway, mountain pass, desert plateau, mud and sand pits, a rock trail and a stunt pad.</p>'}
+ else if(st===1){const t=tl('dseries','Gavril D-Series','on','pvh');P.innerHTML=`<h2>All Vehicles</h2><h3>Recent</h3><div class="tg">${t}</div><h3>Cars and Trucks</h3><div class="tg">${t}</div>`;
+  D.innerHTML='<h2>Info</h2><b>Gavril D-Series</b><p class="dm">Single cab pickup. 4.5L OHV V8, 1,600 kg, with four ready-made setups.</p>'}
+ else{const v=CFV.find(c=>c[0]===CF.veh),pr=CP[CF.veh],aw=S.cfg?.awd??pr[0],lk=S.cfg?.lock??pr[1];
+  P.innerHTML=`<h2>Configuration</h2><div class="tg">${CFV.map(([id,n])=>tl(id,n,id===CF.veh?'on':'','pcf')).join('')}</div>`;
+  D.innerHTML=`<h2>Info</h2><b>${v[1]}</b><p class="dm">${v[2]}</p><div class="row"><label>Drive</label><select id="cd">${opt(0,'2WD (rear)',aw)}${opt(1,'4WD',aw)}</select></div><div class="row"><label>Differential</label><select id="cl">${opt(0,'Open',lk)}${opt(1,'Rear locked',lk)}${opt(2,'All locked',lk)}</select></div>`}}
+Object.assign(ACT,{fr(){show('menu',false);show('cfg',true);cfgGo(0)},cfgback(){show('cfg',false);show('menu',true)},soon(){toast('Coming soon')},step(b){cfgGo(+b.dataset.id)},plv(){cfgGo(1)},pvh(){cfgGo(2)},
+ pcf(b){CF.veh=b.dataset.id;S.veh=CF.veh;delete S.cfg;save();cfgRender()},opts(){show('opts',true);tab('ctl')},close(){show('opts',false);save()},
+ quit(){save();const a=A();if(a?.quit)a.quit();else if(window.arbiterQuit)window.arbiterQuit();else toast('Exit is available inside Arbiter')},
+ start(){save();feActive=false;['menu','cfg','opts','sbar'].forEach(i=>show(i,false));show('load',true);const t=TIPS[Math.random()*TIPS.length|0];$('tip').textContent=t[0];$('tipk').textContent=t[1];$('tipk').hidden=!t[1];prog(0,'Loading...');feDone()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)ACT[b.dataset.a]?.(b);const t=e.target.closest('[data-t]');if(t)tab(t.dataset.t)});
+document.addEventListener('change',e=>{if(e.target.id==='cd'||e.target.id==='cl'){S.cfg={awd:+$('cd').value,lock:+$('cl').value};if(!S.cfg.awd&&S.cfg.lock>1)S.cfg.lock=1;save();cfgRender()}});
+addEventListener('keydown',e=>{if(!feActive)return;
+ if(wait){e.preventDefault();if(e.code!=='Escape'){S.keys[wait]=e.code;save()}wait=null;tab('ctl');return}
+ if(e.code==='Escape'){if(!$('opts').hidden)ACT.close();else if(!$('cfg').hidden){if(CF.step>0)cfgGo(CF.step-1);else ACT.cfgback()}}});
+$('sbu').textContent=(nm&&nm!=='N/A')?nm:plate;show('menu',true);show('sbar',true);
+await new Promise(r=>feDone=r);
 // ---- libs ----
 prog(10,'Loading physics');
 if(typeof BABYLON==='undefined'){prog(0,'Babylon.js failed to load (script blocked or missing). Check your connection and reload.');return}
@@ -172,6 +238,12 @@ const GMAX=18000,gbuf=new Float32Array(GMAX*16);let grassN=0;
   if(h>2.5&&h<32&&x<215&&x>-240){sc.set(1+rnd()*.8,.7+rnd()*.9,1+rnd()*.8);BABYLON.Quaternion.RotationAxisToRef(BABYLON.Axis.Y,rnd()*6.28,yq);tr.set(x,h-.05,z);
    BABYLON.Matrix.ComposeToRef(sc,yq,tr,mtx);mtx.copyToArray(gbuf,grassN*16);grassN++}}}
 blade.thinInstanceSetBuffer('matrix',gbuf,16,true);blade.thinInstanceCount=0;
+// minimap: whole map baked once at 5 m per pixel, then panned and rotated around the truck
+const mmi=$('mmi');{const cv=$('mmc'),cx=cv.getContext('2d'),W=240,im=cx.createImageData(W,W);
+ for(let j=0;j<W;j++)for(let i=0;i<W;i++){const x=-HALF+(i+.5)*2*HALF/W,z=-HALF+(j+.5)*2*HALF/W,h=H(x,z),sf=surf(x,z);let c;
+  if(h<-.5)c=[34,72,104];else if(Math.abs(x-roadX(z))<7||Math.abs(x-HW)<8)c=[232,232,226];else if(sf==='mud')c=[70,50,30];else if(sf==='sand')c=[196,176,124];else if(sf==='dirt')c=[150,120,84];else if(h>78)c=[235,238,242];else if(h>48)c=[130,130,128];else c=[72+h*.3,112,64];
+  const k=(j*W+i)*4;im.data[k]=c[0];im.data[k+1]=c[1];im.data[k+2]=c[2];im.data[k+3]=255}cx.putImageData(im,0,0)}
+function mmUpdate(x,z,f){const tx=(x+HALF)/(2*HALF)*480,ty=(z+HALF)/(2*HALF)*480;mmi.style.left=(66-tx)+'px';mmi.style.top=(66-ty)+'px';mmi.style.transformOrigin=tx+'px '+ty+'px';mmi.style.transform='rotate('+(-Math.atan2(f[0],-f[2]))+'rad)'}
 // ---- physics world ----
 prog(50,'Starting physics');
 const set=new J.JoltSettings(),pf=new J.ObjectLayerPairFilterTable(3);pf.EnableCollision(0,1);pf.EnableCollision(1,1);pf.EnableCollision(0,2);pf.EnableCollision(2,2);
@@ -222,7 +294,7 @@ const VEH={
  crawler:{n:'Off-road crawler',f:1.0,d:.75,lmin:.30,lmax:.80,y:-.17,r:.44,arbF:250,arbR:250,tq:520,awd:1,lock:2,mu:1.1,rl:1},
  drift:{n:'Street / drift',f:2.5,d:.85,lmin:.16,lmax:.42,y:.07,r:.385,arbF:3600,arbR:2200,tq:620,awd:0,lock:1,mu:.85,rl:.78},
  derby:{n:'Derby',f:1.25,d:.5,lmin:.25,lmax:.6,y:-.03,r:.385,arbF:900,arbR:600,tq:470,awd:0,lock:0,mu:1,rl:1,strip:['doorL','doorR','hood','tailgate']}};
-const VEHS=Object.keys(VEH),V=()=>VEH[S.veh]||VEH.stock,DRV={awd:V().awd,lock:V().lock};
+const VEHS=Object.keys(VEH),V=()=>VEH[S.veh]||VEH.stock,DRV={awd:S.cfg?.awd??V().awd,lock:S.cfg?.lock??V().lock};
 let shape;try{const csS=new J.StaticCompoundShapeSettings();
  csS.AddShape(new J.Vec3(0,.035,-.225),new J.Quat(0,0,0,1),new J.BoxShapeSettings(new J.Vec3(.93,.485,2.625)));   // body, bumper to bumper
  csS.AddShape(new J.Vec3(0,.775,.11),new J.Quat(0,0,0,1),new J.BoxShapeSettings(new J.Vec3(.84,.255,.51)));      // cab roof
@@ -406,11 +478,6 @@ let hc=0;function compHud(){if(state==='menu'||++hc%8)return;smoke.emitRate=smok
  $('comp').innerHTML=cr('Engine','eng')+row('Coolant '+Math.round(temp)+'°C',coolant,temp>110?'#e5472f':col(coolant))+cr('Radiator','rad')+cr('Gearbox','trans')+row('Fuel',fuel,col(fuel))+cr('Tank','tank')+cr('Exhaust','exh')+cr('Axle','diff')+cr('Susp FL','w0')+cr('Susp FR','w1')+cr('Susp RL','w2')+cr('Susp RR','w3')}
 let ckOn=false;function ckToggle(){const on=state!=='menu'&&camMode===1;if(on===ckOn)return;ckOn=on;['cab','doorL','doorR'].forEach(n=>{const m=G[n].m;m.setEnabled(!on)});ck.setEnabled(on);cam.minZ=on?.05:.2}
 // ---- looping music ----
-const MUS=new Audio(MUSIC_URL);MUS.loop=true;MUS.volume=0;let armedM=false;
-addEventListener('pointerdown',()=>armedM=true,{once:true});addEventListener('keydown',()=>armedM=true,{once:true});
-function musicTick(){const want=state!=='play'&&state!=='pause'&&!document.hidden&&!A()?.paused,tv=want?(A()?.volume?.gain??1)*.55:0;
- MUS.volume=clamp(MUS.volume+clamp(tv-MUS.volume,-.01,.01),0,1);
- if(want&&MUS.paused&&armedM)MUS.play().catch(()=>{});else if(!want&&MUS.volume<.003&&!MUS.paused)MUS.pause()}
 // ---- procedural audio ----
 const AU={ctx:null,imp:0,last:0,
  init(){if(this.ctx)return;const c=this.ctx=new AudioContext({sampleRate:44100,latencyHint:'interactive'}),o=(t,g)=>{const x=c.createOscillator();x.type=t;x.start();return x};
@@ -436,7 +503,7 @@ const AU={ctx:null,imp:0,last:0,
   set(this.pa.frequency,ff);set(this.pb.frequency,ff*1.004);set(this.sb.frequency,ff*.5);set(this.jg.gain,ff*(.006+engD*.03)*(1-rn*.7));
   this.fm.forEach(([b,f])=>set(b.frequency,f*(.85+.5*rn)));set(this.el.frequency,380+rn*1300+th*1500);set(this.egn.gain,(.2+th*.22+rn*.08+exD*.22)*T.on);
   set(this.ig.gain,th*(.02+.07*rn)*T.on);set(this.ib.frequency,500+rn*1800);set(this.wg.gain,clamp(T.speed/40,0,1)*.03);set(this.wh.frequency,T.speed*38+60)},
- up(T,hold){if(!this.ctx)return;const c=this.ctx,t=c.currentTime,set=(p,v)=>p.setTargetAtTime(v,t,.015),vol=(A()?.volume?.gain??1)*.5;
+ up(T,hold){if(!this.ctx)return;const c=this.ctx,t=c.currentTime,set=(p,v)=>p.setTargetAtTime(v,t,.015),vol=(A()?.volume?.gain??1)*.5*(S.svol??100)/100;
   set(this.m.gain,hold||document.hidden?0:vol);const f0=T.rpm/60*3;set(this.o[0].frequency,f0);set(this.o[1].frequency,f0*.5);set(this.o[2].frequency,f0*2.005);
   set(this.f.frequency,220+T.rpm/T.maxRpm*900+T.throttle*1800);set(this.eg.gain,0);this.en?.port.postMessage({rpm:T.rpm,load:T.throttle,on:T.on,miss:engD,exh:exD,cab:camMode,gain:1});set(this.ld.gain,T.rpm>=T.maxRpm*.98?.08:0);
   const sl=clamp((T.slip-.25)/.75,0,1)*clamp(T.speed/5,0,1);set(this.sg.gain,sl*.35);set(this.b1.frequency,920+clamp(T.speed/30,0,1)*140);set(this.b2.frequency,1780-clamp(T.speed/30,0,1)*140);
@@ -451,9 +518,8 @@ const arm=()=>{AU.init();AU.ctx.resume()};addEventListener('keydown',arm,{once:t
 let state='boot';const K={};let ign=true,gHold=0,clutchF=1,engD=0,exD=0,gearSel=0,fg=1,curG=0,shT=0,steerSign=1,cal=0,calLock=false,steer=0,camMode=0,camYaw=0,orbit=0,scrape=0,cd=0,dmgPct=0,rumble=0,slow=false,rollK=0,lastRum=0,GP=null,gpPrev=[];
 const T={on:1,rpm:900,maxRpm:5600,throttle:0,speed:0,slip:0,scrape:0},IN={steer:0,thr:0,brk:0,hand:0,analog:false};
 const down=a=>K[S.keys[a]]||K[ALT[a]];
-const show=(id,v)=>$(id).hidden=!v;
 function toast(t){A()?.toast?.(t.slice(0,140));const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
-function go(s){state=s;show('menu',s==='menu');show('esc',s==='pause');show('hud',s==='play'||s==='pause')}
+function go(s){state=s;inGame=s==='play'||s==='pause'||s==='radial';show('esc',s==='pause');show('rad',s==='radial');show('hud',inGame)}
 let drvTxt='';function hudDrv(){const t=`<b>${V().n}</b> · ${DRV.awd?'4WD':'2WD'} · diff ${['open','rear locked','all locked'][DRV.lock]}${slow?' · <b>slow-mo</b>':''}`;if(t!==drvTxt){drvTxt=t;$('drv').innerHTML=t}}
 function resetTruck(){const q=body.GetRotation(),x=q.GetX(),y=q.GetY(),z=q.GetZ(),w=q.GetW(),yaw=Math.atan2(2*(x*z+w*y),1-2*(x*x+y*y)),p=body.GetPosition();
  RP.Set(p.GetX(),Math.max(p.GetY(),H(p.GetX(),p.GetZ()))+1.8,p.GetZ());RQ.Set(0,Math.sin(yaw/2),0,Math.cos(yaw/2));bi.SetPosition(body.GetID(),RP,J.EActivation_Activate);bi.SetRotation(body.GetID(),RQ,J.EActivation_Activate);bi.SetLinearVelocity(body.GetID(),ZV);bi.SetAngularVelocity(body.GetID(),ZV);repair()}
@@ -469,13 +535,33 @@ function toggleSlow(){slow=!slow;hudDrv();toast(slow?'Slow motion 0.25x':'Normal
 function wheelScale(){wheels.forEach(w=>w.scaling.setAll(V().r/.385))}
 function applyVeh(id){S.veh=id;DRV.awd=V().awd;DRV.lock=V().lock;rebuildVehicle();wheelScale();repair();save();hudDrv();toast(V().n+' setup')}
 function nextSetup(){applyVeh(VEHS[(VEHS.indexOf(S.veh)+1)%VEHS.length])}
-const act={play(){resetWorld();go('play');toast(`Welcome to the coast, ${plate}. Neutral: X for drive, Z for reverse`);canvas.focus()},resume(){go('play')},reset(){resetTruck();go('play')},upright(){uprightTruck();go('play')},reload(){resetWorld();go('play')},home(){go('menu')},
+const act={play(){resetWorld();go('play');toast(`Welcome to the coast, ${plate}. Neutral: X for drive, Z for reverse`);canvas.focus()},resume(){go('play')},reset(){resetTruck();go('play')},upright(){uprightTruck();go('play')},reload(){resetWorld();go('play')},home(){save();location.reload()},
  opts(){show('opts',true);tab('ctl')},close(){show('opts',false);save()},quit(){save();const a=A();if(a?.quit)a.quit();else if(window.arbiterQuit)window.arbiterQuit();else toast('Exit is available inside Arbiter')}};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act[b.dataset.a]?.();const t=e.target.closest('[data-t]');if(t)tab(t.dataset.t)});
-let wait=null;
+Object.assign(ACT,act);
+
+// ---- radial menu (E) ----
+const RC=[['Other',[['Options','Open the options menu',()=>{go('pause');act.opts()}],['Camera','Switch between chase and cockpit camera',()=>camMode=(camMode+1)%2],['Main menu','Return to the main menu',()=>act.home()],['Exit game','Quit the game',()=>act.quit()]]],
+ ['Fun Stuff',[['Slow motion','Toggle 0.25x time',toggleSlow],['Reload map','Reset the map objects and the truck',()=>act.reload()]]],
+ ['Repair',[['Reset and repair','Restore the truck and put it upright',resetTruck],['Upright recover','Flip upright, keep the damage',uprightTruck],['Repair here','Repair all damage where you are',()=>{repair();toast('Repaired')}]]],
+ ['Quick Actions',[['Ignition','Engine on or off',()=>{ign=!ign;toast(ign?'Engine started':'Engine off')}],['2WD / 4WD','Toggle four wheel drive',toggleDrive],['Diff lock','Cycle differential lock',cycleLock]]],
+ ['Manage Vehicles',[['Next setup','Cycle through the vehicle setups',nextSetup],...VEHS.map(k=>[VEH[k].n,'Switch to the '+VEH[k].n+' setup',()=>applyVeh(k)])]],['Traffic',[]],['AI',[]]];
+let rcat=0,rsel=-1;
+function radial(on){if(on){if(state!=='play')return;rcat=0;rsel=-1;go('radial');rdraw()}else if(state==='radial')go('play')}
+function rdraw(){const a=RC[rcat][1],n=Math.max(a.length,4),st=2*Math.PI/n,P=(r,t)=>[r*Math.cos(t),r*Math.sin(t)];
+ $('rtabs').innerHTML=RC.map((c,i)=>`<button class="${i===rcat?'on':''}" data-r="${i}">${c[0]}</button>`).join('');$('rcat').textContent='Freeroam Actions / '+RC[rcat][0];
+ let h='';for(let i=0;i<n;i++){const a0=-Math.PI/2+i*st-st/2+.02,a1=a0+st-.04,m=a0+st/2-.02,x=a[i],d=`M${P(150,a0)}A150 150 0 0 1 ${P(150,a1)}L${P(78,a1)}A78 78 0 0 0 ${P(78,a0)}Z`;
+  if(!x){h+=`<path class="dis" d="${d}"/>`;continue}const w=x[0].split(' '),k=Math.ceil(w.length/2),[tx,ty]=P(114,m);
+  h+=`<path data-i="${i}" d="${d}"/><text x="${tx}" y="${ty-(w.length>1?2:-4)}">${w.slice(0,k).join(' ')}${w.length>1?`<tspan x="${tx}" dy="13">${w.slice(k).join(' ')}</tspan>`:''}</text>`}
+ $('rsv').innerHTML=h+'<circle r="70" fill="#0c0e10f2"/><text id="rcn" y="4" style="font-size:13px"></text>';$('rdesc').textContent=a.length?'Hover or use the arrow keys, Enter to select':'Coming soon'}
+function rhov(i){rsel=i;const x=RC[rcat][1][i];document.querySelectorAll('#rsv [data-i]').forEach(p=>p.classList.toggle('on',+p.dataset.i===i));$('rcn').textContent=x?x[0]:'';$('rdesc').textContent=x?x[1]:''}
+function rrun(i){const x=RC[rcat][1][i];if(!x)return;radial(false);x[2]()}
+$('rad').addEventListener('mouseover',e=>{const p=e.target.closest('[data-i]');if(p)rhov(+p.dataset.i)});
+$('rad').addEventListener('click',e=>{const t=e.target.closest('[data-r]');if(t){rcat=+t.dataset.r;rsel=-1;rdraw();return}const p=e.target.closest('[data-i]');if(p)rrun(+p.dataset.i)});
 function tab(t){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t===t));const o=$('ob');
  if(t==='ctl'){o.innerHTML=Object.keys(LBL).map(a=>`<div class="row"><label>${LBL[a]}</label><button class="key" data-k="${a}">${S.keys[a].replace(/^Key|^Arrow/,m=>m==='Arrow'?'↑ ':'')}</button></div>`).join('')+`<div class="row"><label>Arrow keys<small>Always work for driving</small></label></div><div class="row"><label>Gamepad<small>Left stick steer, triggers throttle and brake, A handbrake, bumpers shift, Y reset, X upright, B camera, D-pad: 4WD, diff lock, slow-mo, setup</small></label></div><button class="btn" id="kr">Restore defaults</button>`;
   o.querySelectorAll('.key').forEach(b=>b.onclick=()=>{wait=b.dataset.k;b.textContent='Press a key';b.classList.add('wait')});$('kr').onclick=()=>{S.keys={...DK};save();tab('ctl')}}
+ else if(t==='aud'){o.innerHTML=`<div class="row"><label>Music volume<small id="a1v">${S.mvol??55}%</small></label><input id="a1" type="range" min="0" max="100" value="${S.mvol??55}"></div><div class="row"><label>Engine and effects volume<small id="a2v">${S.svol??100}%</small></label><input id="a2" type="range" min="0" max="100" value="${S.svol??100}"></div>`;
+  $('a1').oninput=e=>{S.mvol=+e.target.value;$('a1v').textContent=S.mvol+'%';save()};$('a2').oninput=e=>{S.svol=+e.target.value;$('a2v').textContent=S.svol+'%';save()}}
  else if(t==='veh'){o.innerHTML=`<div class="row"><label>Setup<small>Stock, lifted crawler, lowered drift car, or a stripped derby car</small></label><select id="v1">${VEHS.map(k=>`<option value="${k}" ${S.veh===k?'selected':''}>${VEH[k].n}</option>`).join('')}</select></div>
  <div class="row"><label>Drive</label><select id="v2">${[[0,'2WD (rear)'],[1,'4WD']].map(([v,l])=>`<option value="${v}" ${DRV.awd===v?'selected':''}>${l}</option>`).join('')}</select></div>
  <div class="row"><label>Differential lock</label><select id="v3">${['Open','Rear locked','All locked'].map((l,i)=>`<option value="${i}" ${DRV.lock===i?'selected':''}>${l}</option>`).join('')}</select></div>
@@ -488,9 +574,9 @@ function tab(t){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle(
  <div class="row"><label>Shadows</label><input id="g4" type="checkbox" ${S.shadows?'checked':''}></div>
  <div class="row"><label>Field of view<small id="g5v">${S.fov}°</small></label><input id="g5" type="range" min="55" max="95" value="${S.fov}"></div>
  <div class="row"><label>Speed units</label><select id="g6">${['mph','kph'].map(u=>`<option ${S.units===u?'selected':''}>${u}</option>`).join('')}</select></div>`;
-  $('g1').onchange=e=>{S.preset=e.target.value;const q=Q();S.scale=q.scale;S.shadows=q.shadows;gfx();tab('gfx')};
-  $('g2').oninput=e=>{S.scale=+e.target.value;$('g2v').textContent=S.scale+'%';gfx()};$('g3').onchange=e=>{S.fps=+e.target.value};
-  $('g4').onchange=e=>{S.shadows=e.target.checked;gfx()};$('g5').oninput=e=>{S.fov=+e.target.value;$('g5v').textContent=S.fov+'°';gfx()};$('g6').onchange=e=>{S.units=e.target.value;save()}}}
+  $('g1').onchange=e=>{S.preset=e.target.value;const q=Q();S.scale=q.scale;S.shadows=q.shadows;gfxSafe();tab('gfx')};
+  $('g2').oninput=e=>{S.scale=+e.target.value;$('g2v').textContent=S.scale+'%';gfxSafe()};$('g3').onchange=e=>{S.fps=+e.target.value};
+  $('g4').onchange=e=>{S.shadows=e.target.checked;gfxSafe()};$('g5').oninput=e=>{S.fov=+e.target.value;$('g5v').textContent=S.fov+'°';gfxSafe()};$('g6').onchange=e=>{S.units=e.target.value;save()}}}
 function gfx(){const q=Q();engine.setHardwareScalingLevel(100/S.scale);dl.shadowEnabled=S.shadows;cam.fov=S.fov*Math.PI/180;
  tree.thinInstanceCount=Math.min(tc,q.trees);blade.thinInstanceCount=Math.min(grassN,q.grass||0);skyM.setFloat('oct',q.clouds||0);
  sg.usePercentageCloserFiltering=!!q.pcf;sg.useBlurExponentialShadowMap=!q.pcf;
@@ -504,12 +590,13 @@ function gfx(){const q=Q();engine.setHardwareScalingLevel(100/S.scale);dl.shadow
  save()}
 addEventListener('keydown',e=>{
  if(wait){e.preventDefault();if(e.code!=='Escape'){S.keys[wait]=e.code;save()}wait=null;tab('ctl');return}
+ if(state==='radial'){e.preventDefault();if(e.code===S.keys.radial||e.code==='Escape'){radial(false);return}const n=RC[rcat][1].length;if(n&&e.code==='ArrowRight')rhov((rsel+1)%n);if(n&&e.code==='ArrowLeft')rhov((rsel<=0?n:rsel)-1);if(e.code==='Enter'&&rsel>=0)rrun(rsel);if(e.code==='ArrowUp'||e.code==='ArrowDown'){rcat=(rcat+(e.code==='ArrowDown'?1:RC.length-1))%RC.length;rsel=-1;rdraw()}return}
  if(e.code==='Escape'){if(!$('opts').hidden)act.close();else if(state==='play')go('pause');else if(state==='pause')go('play');return}
  K[e.code]=true;if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
- if(state==='play'&&!e.repeat){const k=S.keys;if(e.code===k.reset)resetTruck();if(e.code===k.upright)uprightTruck();if(e.code===k.cam)camMode=(camMode+1)%2;if(!ARCADE&&e.code===k.up)gearSel=Math.min(1,gearSel+1);if(!ARCADE&&e.code===k.down)gearSel=Math.max(-1,gearSel-1);
+ if(state==='play'&&!e.repeat){const k=S.keys;if(e.code===k.radial)radial(true);if(e.code===k.reset)resetTruck();if(e.code===k.upright)uprightTruck();if(e.code===k.cam)camMode=(camMode+1)%2;if(!ARCADE&&e.code===k.up)gearSel=Math.min(1,gearSel+1);if(!ARCADE&&e.code===k.down)gearSel=Math.max(-1,gearSel-1);
   if(e.code===k.ign){ign=!ign;toast(ign?'Engine started':'Engine off')}if(e.code===k.drive)toggleDrive();if(e.code===k.lock)cycleLock();if(e.code===k.slow)toggleSlow();if(e.code===k.setup)nextSetup()}});
 addEventListener('keyup',e=>K[e.code]=false);addEventListener('blur',()=>{for(const k in K)K[k]=false});
-{const k=S.keys,l=a=>k[a].replace(/^Key|^Arrow/,'');$('hint').innerHTML=`${l('throttle')}${l('left')}${l('brake')}${l('right')} drive, Space handbrake<br>${l('up')} shift up, ${l('down')} shift down<br>${l('reset')} reset, ${l('upright')} upright, ${l('cam')} camera<br>${l('drive')} 4WD, ${l('lock')} diff lock, ${l('slow')} slow-mo, ${l('setup')} setup, Esc menu`}
+{const k=S.keys,l=a=>k[a].replace(/^Key|^Arrow/,'');$('hint').innerHTML=`${l('throttle')}${l('left')}${l('brake')}${l('right')} drive, Space handbrake<br>${l('up')} shift up, ${l('down')} shift down<br>${l('reset')} reset, ${l('upright')} upright, ${l('cam')} camera<br>${l('drive')} 4WD, ${l('lock')} diff lock, ${l('slow')} slow-mo, ${l('setup')} setup, Esc menu, ${l('radial')} actions`}
 A()?.on?.('volume',()=>{});A()?.on?.('arbiter-ready',()=>{});
 // keyboard + gamepad -> one input record per frame
 function readInput(){IN.steer=(down('right')?1:0)-(down('left')?1:0);IN.thr=down('throttle')?1:0;IN.brk=down('brake')?1:0;IN.hand=down('hand')?1:0;IN.analog=false;
@@ -566,7 +653,7 @@ function frame(now){
    const amt=!hc2?0:S0.fx?clamp(spd/14,0,1)*(.3+.7*clamp(sl,0,1)):clamp((sl-.3)/.5,0,1)*clamp(spd/4+T.throttle*.5,0,1);fx.ps.emitRate=amt*55;fx.ps.updateSpeed=.02*(slow?.5:1)}}
  // brake / reverse lamps
  {const bk=!hold&&(IN.brk>.1||IN.hand>0),rv=curG<0,ls=(bk?'b':'n')+(rv?'r':'');if(lampT&&ls!==lampState){lampState=ls;lampT.emissiveColor=bk?C3(1,.1,.06):rv?C3(.75,.7,.6):C3(.28,.03,.02)}}
- syncDyn();AU.up(T,hold);musicTick();
+ syncDyn();AU.up(T,hold);
  // camera
  const vv=[v.GetX(),v.GetY(),v.GetZ()];
  if(state==='menu'||state==='boot'){orbit+=dt*.12;cam.upVector.set(0,1,0);cam.position.set(px+Math.sin(orbit)*9,py+3,pz+Math.cos(orbit)*9);cam.setTarget(new BABYLON.Vector3(px,py+.8,pz))}
@@ -587,7 +674,7 @@ function frame(now){
  rumble=Math.max(0,rumble-dt*2.5);
  if(GP?.vibrationActuator&&now-lastRum>110&&!hold){const s=Math.max(rumble,T.slip>.5&&spd>4?.25:0);if(s>.04){try{GP.vibrationActuator.playEffect('dual-rumble',{duration:100,strongMagnitude:Math.min(1,s),weakMagnitude:Math.min(1,s*.7)})}catch(e2){}lastRum=now}}
  // HUD
- if(state!=='menu'){hudDrv();$('spd').textContent=Math.round(spd*(S.units==='kph'?3.6:2.237));$('unit').textContent=S.units==='kph'?'km/h':'mph';$('gear').textContent=ARCADE?(gear<0?'R':gear===0?'N':gear):(gearSel<0?'R':gearSel===0?'N':'D'+curG);const r=clamp((T.rpm*T.on-900)/(T.maxRpm-900),0,1)*100;if(Math.abs(r-gaugeP)>.5){gaugeP=r;$('rp').setAttribute('stroke-dasharray',r+' 100');$('rp').style.stroke=r>92?'#ff4a3a':''}
+ if(state!=='menu'){mmUpdate(px,pz,f);hudDrv();$('spd').textContent=Math.round(spd*(S.units==='kph'?3.6:2.237));$('unit').textContent=S.units==='kph'?'km/h':'mph';$('gear').textContent=ARCADE?(gear<0?'R':gear===0?'N':gear):(gearSel<0?'R':gearSel===0?'N':'D'+curG);const r=clamp((T.rpm*T.on-900)/(T.maxRpm-900),0,1)*100;if(Math.abs(r-gaugeP)>.5){gaugeP=r;$('rp').setAttribute('stroke-dasharray',r+' 100');$('rp').style.stroke=r>92?'#ff4a3a':''}
   dmgPct=Math.min(100,dmgSum/14*100);$('dmg').textContent=`Body integrity ${Math.round(100-dmgPct)}%`;if(!(++fc%20))$('fps').textContent=Math.round(1000/ema)+' FPS'}
  // adaptive render scale (Auto preset only)
  if(S.preset==='auto'&&state==='play'&&!(fc%150)&&ema>(1000/(S.fps||60))*1.25&&S.scale>50){S.scale-=5;gfx()}
@@ -596,6 +683,6 @@ gfx();
 prog(100,'Ready');await new Promise(r=>setTimeout(r,250));
 engine.runRenderLoop(()=>{const now=performance.now(),cap=S.fps?1000/S.fps:0;if(cap&&now-last<cap-2)return;last=now;try{frame(now)}catch(e){if(!frame.err){frame.err=1;console.error('WebNG frame error:',e)}}scene.render()});
 addEventListener('resize',()=>engine.resize());
-$('load').hidden=true;go('menu');
+gameReady=true;$('load').hidden=true;act.play();
 })();
 </script></body></html>
