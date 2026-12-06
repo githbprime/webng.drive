@@ -414,7 +414,7 @@ const lno=new Int32Array(LNN+1),lni=[];
 for(let c=0;c<LZN;c++)for(let b=0;b<LY.length;b++)for(let a=0;a<LX.length;a++){lno[lid(a,b,c)]=lni.length;
  for(let dc=-1;dc<=1;dc++)for(let db=-1;db<=1;db++)for(let da=-1;da<=1;da++){if(!da&&!db&&!dc)continue;const A=a+da,B=b+db,C=c+dc;if(A<0||B<0||C<0||A>=LX.length||B>=LY.length||C>=LZN)continue;lni.push(lid(A,B,C))}}
 lno[LNN]=lni.length;const LNI=Int32Array.from(lni);
-let latDirty=false,latAct=false,shapeDirty=false,shapeKey='';const adv={x:0,z:0};
+let latDirty=false,latAct=false,shapeDirty=false,shapeKey='';const adv={x:0,z:0},camD=[0,0,0];let compWarp=false;
 const LKS=90,LKN=140,LCD=14,LYD=.02;
 function near4(x,y,z,ai,aw){const d=[1e9,1e9,1e9,1e9];for(let t=0;t<4;t++)ai[t]=0;
  for(let i=0;i<LNN;i++){const k=i*3,dx=lr[k]-x,dy=lr[k+1]-y,dz=lr[k+2]-z,q=dx*dx+dy*dy+dz*dz;
@@ -422,9 +422,10 @@ function near4(x,y,z,ai,aw){const d=[1e9,1e9,1e9,1e9];for(let t=0;t<4;t++)ai[t]=
  let sw=0;for(let t=0;t<4;t++){aw[t]=1/(d[t]+.04);sw+=aw[t]}for(let t=0;t<4;t++)aw[t]/=sw}
 function mkSkin(P){const nv=P.nv,c=P.c,ai=[0,0,0,0],aw=[0,0,0,0];P.sn=new Uint8Array(nv*4);P.sw=new Float32Array(nv*4);P.out=new Float32Array(P.pos.length);
  for(let v=0;v<nv;v++){near4(c[0]+P.rest[v*3],c[1]+P.rest[v*3+1],c[2]+P.rest[v*3+2],ai,aw);for(let t=0;t<4;t++){P.sn[v*4+t]=ai[t];P.sw[v*4+t]=aw[t]}}}
-function skinApply(P){const pos=P.pos,out=P.out,sn=P.sn,sw=P.sw,nv=P.nv;
- for(let v=0;v<nv;v++){const k=v*3,q=v*4;let dx=0,dy=0,dz=0;for(let t=0;t<4;t++){const w=sw[q+t],j=sn[q+t]*3;dx+=w*lu[j];dy+=w*lu[j+1];dz+=w*lu[j+2]}out[k]=pos[k]+dx;out[k+1]=pos[k+1]+dy;out[k+2]=pos[k+2]+dz}}
-const skinX=[];for(const n of['frame','bedfloor'])if(G[n]){const g=G[n],X={name:n,m:g.m,pos:g.pos,rest:g.pos.slice(),c:g.c,nv:g.pos.length/3,I:g.I,nor:g.nor,on:true};g.m.markVerticesDataAsUpdatable?.('position',true);skinX.push(X)}
+function skinApply(P){const pos=P.pos,out=P.out,sn=P.sn,sw=P.sw,nv=P.nv,rs=P.rest,wv=P.comp?(1-P.comp.h)*(P.amp||.12):0;
+ for(let v=0;v<nv;v++){const k=v*3,q=v*4;let dx=0,dy=0,dz=0;for(let t=0;t<4;t++){const w=sw[q+t],j=sn[q+t]*3;dx+=w*lu[j];dy+=w*lu[j+1];dz+=w*lu[j+2]}if(wv>.003){const a=rs[k],b=rs[k+1],c=rs[k+2];dx+=wv*Math.sin(b*11+c*7)*.8;dy+=wv*(Math.sin(a*9+c*13)*.8-(P.sag?(1-Math.min(1,((c-P.zc)/P.zh)**2))*1.5:0));dz+=wv*Math.sin(a*8+b*10)*.8}   // damaged parts crinkle, long ones sag
+  out[k]=pos[k]+dx;out[k+1]=pos[k+1]+dy;out[k+2]=pos[k+2]+dz}}
+const skinX=[];for(const n of['frame','bedfloor',...Object.keys(G).filter(k=>k.startsWith('ck_'))])if(G[n]){const g=G[n],X={ck:n.startsWith('ck_'),name:n,m:g.m,pos:g.pos,rest:g.pos.slice(),c:g.c,nv:g.pos.length/3,I:g.I,nor:g.nor,on:true};g.m.markVerticesDataAsUpdatable?.('position',true);skinX.push(X)}
 panels.forEach(mkSkin);skinX.forEach(mkSkin);   // precomputed while loading
 function latPush(lp,dr,D,E){const R=1.3+1.0*D,R2=R*R,hor=Math.abs(dr[1])<.6;let any=false;
  for(let i=0;i<LNN;i++){const k=i*3,ex=lr[k]+lu[k]-lp[0],ey=lr[k+1]+lu[k+1]-lp[1],ez=lr[k+2]+lu[k+2]-lp[2],d2=ex*ex+ey*ey+ez*ez;if(d2>=R2)continue;
@@ -445,8 +446,7 @@ function latStep(dt){if(!latAct)return;const sub=2,h=Math.min(dt,.033)/sub;let m
  latDirty=true;if(mv<.0004*LNN*sub)latAct=false}
 const nai=[0,0,0,0],naw=[0,0,0,0];
 function latAt(p,o){near4(p[0],p[1],p[2],nai,naw);o[0]=o[1]=o[2]=0;for(let t=0;t<4;t++){const k=nai[t]*3;o[0]+=naw[t]*lu[k];o[1]+=naw[t]*lu[k+1];o[2]+=naw[t]*lu[k+2]}}
-function latApply(){for(const P of panels)if(P.on&&P.sn)upd(P);for(const X of skinX)upd(X);
- const o=[0,0,0];for(const k in comps){const c=comps[k];if(!c.ms.length)continue;latAt(c.pos,o);c.d=[o[0],o[1],o[2]];compPos(c)}}
+function latApply(){for(const P of panels)if(P.on&&P.sn)upd(P);for(const X of skinX){if(X.ck&&!ckOn)continue;upd(X)}for(const X of skinC)if(!X.gone)upd(X);latAt([.36,.8,.02],camD)}
 function compPos(c){const d=c.d||ZD,hy=c.hy||0;c.ms.forEach((m,i)=>{const b=c.base[i];m.position.set(b.p.x+d[0],b.p.y+d[1]+hy,b.p.z+d[2])})}
 function latDamage(E){const o=[0,0,0];
  for(const P of panels){if(!P.on||P.name==='cab')continue;latAt(P.c,o);const d=Math.hypot(o[0],o[1],o[2]);if(d>.25){P.crush=Math.max(P.crush,d);P.hitE=Math.max(P.hitE,E*Math.min(1,d/.5))}}
@@ -461,7 +461,7 @@ function mkShape(e){const zmax=2.4-e.zf,zmin=-2.85+e.zr,xmax=.93-e.xl,xmin=-.93+
  return new J.OffsetCenterOfMassShapeSettings(new J.Vec3(0,-.3,.1),cs).Create().Get()}
 function applyShape(force){const e=crushExt(),key=[e.zf,e.zr,e.xl,e.xr,e.yt].map(v=>Math.round(v/.04)).join();if(!force&&key===shapeKey)return;shapeKey=key;
  try{bi.SetShape(body.GetID(),mkShape(e),false,J.EActivation_Activate)}catch(err){if(!applyShape.w){applyShape.w=1;console.warn('collider crush unavailable',err)}}}
-function chassisFx(dt){latStep(dt);if(latDirty){latDirty=false;latApply()}
+function chassisFx(dt){latStep(dt);if(latDirty){latDirty=false;compWarp=false;latApply()}else if(compWarp){compWarp=false;for(const X of skinC)if(!X.gone)upd(X)}
  if(shapeDirty){shapeDirty=false;applyShape()}
  const len=Math.hypot(adv.x,adv.z);if(len>1e-4){const st=Math.min(len,5*dt),p=body.GetPosition();RP.Set(p.GetX()+adv.x/len*st,p.GetY(),p.GetZ()+adv.z/len*st);bi.SetPosition(body.GetID(),RP,J.EActivation_Activate);adv.x-=adv.x/len*st;adv.z-=adv.z/len*st}}
 function latReset(){lu.fill(0);lb.fill(0);lvv.fill(0);adv.x=adv.z=0;latAct=false;latDirty=true;for(const k in comps){comps[k].d=null}try{applyShape(true)}catch(e){}}
@@ -500,6 +500,11 @@ function softStep(dt){const sub=2,h=Math.min(dt,.033)/sub;
      mv+=Math.abs(vel[k])+Math.abs(vel[k+1])+Math.abs(vel[k+2])}}
    upd(P);if(mv<.0008*nv*sub)P.act=false}
   if(P.hitE>0){if(P.hitE>P.tear&&P.crush>.3)detach(P);P.hitE=0}}}
+function shed(X){if(X.gone)return;X.gone=true;readBody();const bp0=body.GetPosition(),o=rotv(bq,...X.c),wx=bp0.GetX()+o[0],wy=bp0.GetY()+o[1],wz=bp0.GetZ()+o[2];
+ const bcs=new J.BodyCreationSettings(hullShape(X),new J.RVec3(wx,wy,wz),new J.Quat(bq.x,bq.y,bq.z,bq.w),J.EMotionType_Dynamic,2);bcs.mOverrideMassProperties=J.EOverrideMassProperties_CalculateInertia;bcs.mMassPropertiesOverride.mMass=X.mass;
+ const b=bi.CreateBody(bcs);bi.AddBody(b.GetID(),J.EActivation_Activate);const v=body.GetLinearVelocity();bi.SetLinearVelocity(b.GetID(),new J.Vec3(v.GetX(),v.GetY()+.5,v.GetZ()));
+ X.m.parent=null;X.m.position.set(wx,wy,wz);X.m.rotationQuaternion=new BABYLON.Quaternion(bq.x,bq.y,bq.z,bq.w);X.body=b;dyn.push({m:X.m,b,P:X});AU.hit(.6,true)}
+function restoreShed(){for(const X of skinC){if(!X.gone)continue;const k=dyn.findIndex(d=>d.P===X);if(k>=0)dyn.splice(k,1);bi.RemoveBody(X.body.GetID());bi.DestroyBody(X.body.GetID());X.body=null;X.m.parent=truck;X.m.rotationQuaternion=null;X.m.rotation.set(0,0,0);X.m.position.set(...X.c);X.gone=false}}
 function hullShape(P){try{const hs=new J.ConvexHullShapeSettings(),st=Math.max(1,Math.floor(P.nv/70));
   {const src=P.out||P.pos;for(let i=0;i<P.nv;i+=st)hs.mPoints.push_back(new J.Vec3(src[i*3],src[i*3+1],src[i*3+2]))}
   const r=hs.Create();if(!r.HasError())return r.Get()}catch(e){}
@@ -510,7 +515,7 @@ function detach(P,quiet){if(!P.on)return;P.on=false;readBody();const bp0=body.Ge
  const b=bi.CreateBody(bcs);bi.AddBody(b.GetID(),J.EActivation_Activate);const v=body.GetLinearVelocity();
  bi.SetLinearVelocity(b.GetID(),new J.Vec3(v.GetX()+(Math.random()-.5)*2,v.GetY()+1.5,v.GetZ()+(Math.random()-.5)*2));
  const m=P.m;m.parent=null;m.position.set(wx,wy,wz);m.rotationQuaternion=new BABYLON.Quaternion(bq.x,bq.y,bq.z,bq.w);P.body=b;dyn.push({m,b,P});if(!quiet)AU.hit(.8,true)}
-function repair(){latReset();panels.forEach(P=>{if(!P.on){const k=dyn.findIndex(d=>d.P===P);if(k>=0)dyn.splice(k,1);bi.RemoveBody(P.body.GetID());bi.DestroyBody(P.body.GetID());P.body=null;
+function repair(){latReset();restoreShed();panels.forEach(P=>{if(!P.on){const k=dyn.findIndex(d=>d.P===P);if(k>=0)dyn.splice(k,1);bi.RemoveBody(P.body.GetID());bi.DestroyBody(P.body.GetID());P.body=null;
   P.m.parent=truck;P.m.rotationQuaternion=null;P.m.rotation.set(0,0,0);P.m.position.set(...P.c);P.on=true}
  P.pos.set(P.rest);P.base.set(P.rest);P.vel.fill(0);P.sum=0;P.act=false;P.hitE=0;P.crush=0;upd(P)});dmgSum=0;compReset();stripPanels()}
 function stripPanels(){(V().strip||[]).forEach(n=>{const P=panels.find(p=>p.name===n);if(P&&P.on)detach(P,true)})}
@@ -521,7 +526,12 @@ mkC('eng','Engine',[0,.1,1.55],.7,['hood','grille'],[G.eng.m]);mkC('rad','Radiat
 mkC('tank','Fuel tank',[0,-.33,-2.12],.65,['tailgate','rbump'],[G.tank.m]);mkC('exh','Exhaust',[-.4,-.4,-1.4],1.3,[],[G.exh.m]);mkC('diff','Rear axle',[0,-.416,-1.606],.6,['rbump'],[G.diff.m]);
 [[.77,1.608],[-.77,1.608],[.77,-1.608],[-.77,-1.608]].forEach(([x,z],i)=>mkC('w'+i,['Susp FL','Susp FR','Susp RL','Susp RR'][i],[x,-.4,z],.55,[],[]));
 const panelBy=n=>panels.find(P=>P.name===n);
-function setH(c,h){c.h=clamp(h,0,1);const t=1-c.h;c.ms.forEach((m,i)=>{const b=c.base[i];m.rotation.x=b.r.x+.1*t*(i%2?-1:1);m.rotation.z=b.r.z+.08*t*(i%3?1:-1);m.renderOverlay=t>.05;m.overlayColor=C3(.9,.15,0);m.overlayAlpha=t*.55});c.hy=-.05*t;compPos(c);
+const skinC=[];let XEXH=null;   // engine, radiator, gearbox, tank, exhaust and rear axle: skinned to the lattice and warped by their own damage
+for(const[id,n,amp]of[['eng','eng',.1],['rad','rad',.08],['trans','trans',.1],['tank','tank',.1],['exh','exh',.22],['diff','diff',.14]]){const g=G[n],X={name:n,m:g.m,pos:g.pos,rest:g.pos.slice(),c:g.c,nv:g.pos.length/3,I:g.I,nor:g.nor,on:true,comp:comps[id],amp,mass:id==='exh'?10:30,gone:false};
+ const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];for(let i=0;i<X.nv;i++)for(let k=0;k<3;k++){const v=X.rest[i*3+k];if(v<mn[k])mn[k]=v;if(v>mx[k])mx[k]=v}
+ X.half=mn.map((v,k)=>Math.max((mx[k]-v)/2,.03));if(id==='exh'){X.sag=true;X.zc=(mn[2]+mx[2])/2;X.zh=Math.max(.2,(mx[2]-mn[2])/2);XEXH=X}
+ mkSkin(X);skinC.push(X)}
+function setH(c,h){c.h=clamp(h,0,1);const t=1-c.h;c.ms.forEach((m,i)=>{const b=c.base[i];m.rotation.x=b.r.x+.1*t*(i%2?-1:1);m.rotation.z=b.r.z+.08*t*(i%3?1:-1);m.renderOverlay=t>.05;m.overlayColor=C3(.9,.15,0);m.overlayAlpha=t*.55});c.hy=-.05*t;compPos(c);compWarp=true;
  if(c.id[0]==='w'){try{con.GetWheel(+c.id[1]).GetSettings().mSuspensionSpring.mFrequency=lerp(.7,V().f,c.h)}catch(e){}}}
 function hurt(hx,hy,hz,dmg){for(const k in comps){const c=comps[k],d=Math.hypot(c.pos[0]-hx,c.pos[1]-hy,c.pos[2]-hz),rr=c.r+.8;if(d>=rr)continue;
  const cov=c.shield.length&&c.shield.every(n=>{const P=panelBy(n);return P&&P.on&&P.crush<.35})?.3:1;setH(c,c.h-dmg*cov*(1-d/rr))}}
@@ -531,7 +541,7 @@ function compReset(){for(const k in comps)setH(comps[k],1);coolant=1;temp=88;fue
 function vehState(dt,fw,live){const e=comps.eng.h,r=comps.rad.h,tr=comps.trans.h,k=comps.tank.h,load=Math.abs(fw)*(T.rpm/5600);
  if(r<.95)coolant=Math.max(0,coolant-(1-r)*(1-r)*.05*dt);temp+=(88+(1-Math.min(1,coolant*1.4))*75+load*10-temp)*dt*.06;
  fuel=Math.max(0,fuel-(live?.0006+load*.0016:0)*dt-(k<.95?(1-k)*(1-k)*.01*dt:0));
- let pf=lerp(.3,1,e);if(temp>112)pf*=Math.max(.15,1-(temp-112)/35);if(temp>135)setH(comps.eng,e-dt*.02);const dead=!ign||fuel<=0||e<.06||temp>150;if(dead)pf=0;T.on=lerp(T.on,dead?0:1,Math.min(1,dt*(dead?2.5:5)));if(e<.5&&Math.random()<(.5-e)*.08)pf*=.2;
+ let pf=lerp(.3,1,e);if(comps.diff.h<.1)pf*=.35;if(temp>112)pf*=Math.max(.15,1-(temp-112)/35);if(temp>135)setH(comps.eng,e-dt*.02);const dead=!ign||fuel<=0||e<.06||temp>150;if(dead)pf=0;T.on=lerp(T.on,dead?0:1,Math.min(1,dt*(dead?2.5:5)));if(e<.5&&Math.random()<(.5-e)*.08)pf*=.2;
  clutchF=tr<.6&&Math.random()<(.6-tr)*.05?.25:1;if(tr<.12)clutchF=.3;engD=1-e;exD=1-comps.exh.h;smokeI=(e<.55||temp>108)?1:0;steamI=temp>105?1:0;
  return{pf,sb:((1-comps.w0.h)-(1-comps.w1.h))*.14,bk:lerp(.5,1,(comps.w0.h+comps.w1.h+comps.w2.h+comps.w3.h)/4)}}
 const GR=[0,2.66,1.78,1.3,1,.74];
@@ -543,7 +553,8 @@ function wheelBend(i){const t=1-comps['w'+i].h;if(t>.02)wheels[i].rotationQuater
 function shock(i,wx,wy,wz){const l=rotv({x:-bq.x,y:-bq.y,z:-bq.z,w:bq.w},wx-truck.position.x,wy-truck.position.y,wz-truck.position.z),sd=l[0]>0?1:-1,tx=l[0]*.8,ty=.05,tz=l[2];
  vB.set(l[0]-tx,l[1]-ty,l[2]-tz);const len=vB.length()||.5;vB.scaleInPlace(1/len);BABYLON.Quaternion.FromUnitVectorsToRef(QY,vB,qq);const k=shk[i];
  [[k.s,1],[k.c,.7]].forEach(([m,f])=>{m.rotationQuaternion.copyFrom(qq);m.scaling.y=len*f;m.position.set((tx+l[0])/2,(ty+l[1])/2,(tz+l[2])/2)});
- const ax=sd*.3,ay=-.36;vB.set(l[0]-ax,l[1]-ay,0);const al=vB.length()||.5;vB.scaleInPlace(1/al);BABYLON.Quaternion.FromUnitVectorsToRef(XV,vB,qq);k.a.rotationQuaternion.copyFrom(qq);k.a.scaling.x=al;k.a.position.set((ax+l[0])/2,(ay+l[1])/2,l[2])}
+ const ax=sd*.3,ay=-.36;vB.set(l[0]-ax,l[1]-ay,0);const al=vB.length()||.5;vB.scaleInPlace(1/al);BABYLON.Quaternion.FromUnitVectorsToRef(XV,vB,qq);k.a.rotationQuaternion.copyFrom(qq);k.a.scaling.x=al;k.a.position.set((ax+l[0])/2,(ay+l[1])/2,l[2]);
+ {const t=1-comps['w'+i].h;if(t>.02){const Q=BABYLON.Quaternion;k.s.rotationQuaternion.multiplyInPlace(Q.RotationAxis(BABYLON.Axis.X,t*.55*(i%2?1:-1)));k.c.rotationQuaternion.multiplyInPlace(Q.RotationAxis(BABYLON.Axis.Z,t*.4));k.a.rotationQuaternion.multiplyInPlace(Q.RotationAxis(BABYLON.Axis.Y,t*.3*(i<2?1:-1)));k.s.scaling.x=k.s.scaling.z=1+t*.35;if(t>.88){k.c.scaling.y*=.45;k.s.scaling.y*=.7}}}}
 // smoke / steam from damaged engine and radiator; tyre smoke and dust per wheel
 const ptx=new BABYLON.DynamicTexture('pt',64,scene),pcx=ptx.getContext(),grd=pcx.createRadialGradient(32,32,2,32,32,30);grd.addColorStop(0,'rgba(255,255,255,1)');grd.addColorStop(1,'rgba(255,255,255,0)');pcx.fillStyle=grd;pcx.fillRect(0,0,64,64);ptx.update();
 const mkPS=(x,y,z,c,sz,life)=>{const en=new BABYLON.TransformNode('e',scene);en.parent=truck;en.position.set(x,y,z);const ps=new BABYLON.ParticleSystem('ps',150,scene);ps.particleTexture=ptx;ps.emitter=en;
@@ -559,12 +570,12 @@ let hc=0,vdT=0;const vdC={},vdB={},LP=['','Dented','Heavily Dented','Crushed','D
  VDC=[['d_rad','rad','Radiator'],['d_eng','eng','Engine'],['d_eng2','eng'],['d_ds','trans','Transmission'],['d_tank','tank','Fuel Tank'],['d_ex','exh','Exhaust'],['d_df','diff','Rear Axle'],['d_a0','w0','Front Left Suspension'],['d_w0','w0'],['d_a1','w1','Front Right Suspension'],['d_w1','w1'],['d_a2','w2','Rear Left Suspension'],['d_w2','w2'],['d_a3','w3','Rear Right Suspension'],['d_w3','w3']];
 function vdSet(id,h,nm,lab){const c=vdCol(h);if(vdC[id]!==c){vdC[id]=c;const st=$(id).style;if(id==='d_ex')st.stroke=c;else{st.fill=c}}
  if(nm){const b=bkt(h),p=vdB[id]||0;if(b>p){vdT=performance.now();$('vdt').textContent=nm+' '+lab[b]}vdB[id]=b}}
-function compHud(){if(state==='menu'||++hc%8)return;smoke.emitRate=smokeI*35*(.4+engD);steam.emitRate=steamI*40;
+function compHud(){if(state==='menu'||++hc%8)return;smoke.emitRate=smokeI*35*(.4+engD);steam.emitRate=steamI*40;if(XEXH&&!XEXH.gone&&comps.exh.h<.08)shed(XEXH);
  for(const[id,ns,nm]of VDP){let h=1;for(const n of ns)h=Math.min(h,pH(n));vdSet(id,h,nm,LP)}
  for(const[id,k,nm]of VDC)vdSet(id,comps[k].h,nm,LC);
  $('vdt').style.opacity=performance.now()-vdT<6000?1:0;
  $('aux').innerHTML=`<span style="color:${fuel<.15?'#ff6a4a':'#ddd'}">Fuel ${Math.round(fuel*100)}%</span> &nbsp; <span style="color:${temp>110?'#ff6a4a':'#ddd'}">${Math.round(temp)}&deg;C</span>`}
-let ckOn=false;function ckToggle(){const on=state!=='menu'&&camMode===1;if(on===ckOn)return;ckOn=on;['cab','doorL','doorR'].forEach(n=>{const m=G[n].m;m.setEnabled(!on)});ck.setEnabled(on);cam.minZ=on?.05:.2}
+let ckOn=false;function ckToggle(){const on=state!=='menu'&&camMode===1;if(on===ckOn)return;ckOn=on;latDirty=true;['cab','doorL','doorR'].forEach(n=>{const m=G[n].m;m.setEnabled(!on)});ck.setEnabled(on);cam.minZ=on?.05:.2}
 // ---- looping music ----
 // ---- procedural audio ----
 const AU={ctx:null,imp:0,last:0,
@@ -603,7 +614,7 @@ const AU={ctx:null,imp:0,last:0,
   o.onended=()=>this.imp--}};
 const arm=()=>{AU.init();AU.ctx.resume()};addEventListener('keydown',arm,{once:true});addEventListener('pointerdown',arm,{once:true});try{AU.init()}catch(e){console.warn('audio pre-init',e)}
 // ---- state, input, UI ----
-let state='boot';const K={};let ign=true,gHold=0,clutchF=1,engD=0,exD=0,gearSel=0,fg=1,curG=0,shT=0,steerSign=1,cal=0,calLock=false,steer=0,camMode=0,camYaw=0,orbit=0,scrape=0,cd=0,dmgPct=0,rumble=0,slow=false,rollK=0,lastRum=0,GP=null,gpPrev=[];
+let camOY=0,camOP=0,camZ=1;let state='boot';const K={};let ign=true,gHold=0,clutchF=1,engD=0,exD=0,gearSel=0,fg=1,curG=0,shT=0,steerSign=1,cal=0,calLock=false,steer=0,camMode=0,camYaw=0,orbit=0,scrape=0,cd=0,dmgPct=0,rumble=0,slow=false,rollK=0,lastRum=0,GP=null,gpPrev=[];
 const T={on:1,rpm:900,maxRpm:5600,throttle:0,speed:0,slip:0,scrape:0},IN={steer:0,thr:0,brk:0,hand:0,analog:false};
 const down=a=>K[S.keys[a]]||K[ALT[a]];
 function toast(t){A()?.toast?.(t.slice(0,140));const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
@@ -646,7 +657,7 @@ function rrun(i){const x=RC[rcat][1][i];if(!x)return;radial(false);x[2]()}
 $('rad').addEventListener('mouseover',e=>{const p=e.target.closest('[data-i]');if(p)rhov(+p.dataset.i)});
 $('rad').addEventListener('click',e=>{const t=e.target.closest('[data-r]');if(t){rcat=+t.dataset.r;rsel=-1;rdraw();return}const p=e.target.closest('[data-i]');if(p)rrun(+p.dataset.i)});
 function tab(t){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t===t));const o=$('ob');
- if(t==='ctl'){o.innerHTML=Object.keys(LBL).map(a=>`<div class="row"><label>${LBL[a]}</label><button class="key" data-k="${a}">${S.keys[a].replace(/^Key|^Arrow/,m=>m==='Arrow'?'↑ ':'')}</button></div>`).join('')+`<div class="row"><label>Arrow keys<small>Always work for driving</small></label></div><div class="row"><label>Gamepad<small>Left stick steer, triggers throttle and brake, A handbrake, bumpers shift, Y reset, X upright, B camera, D-pad: 4WD, diff lock, slow-mo, setup</small></label></div><button class="btn" id="kr">Restore defaults</button>`;
+ if(t==='ctl'){o.innerHTML=Object.keys(LBL).map(a=>`<div class="row"><label>${LBL[a]}</label><button class="key" data-k="${a}">${S.keys[a].replace(/^Key|^Arrow/,m=>m==='Arrow'?'↑ ':'')}</button></div>`).join('')+`<div class="row"><label>Arrow keys<small>Always work for driving</small></label></div><div class="row"><label>Mouse<small>Right-drag moves the camera anchor, wheel zooms, double right-click resets</small></label></div><div class="row"><label>Gamepad<small>Left stick steer, triggers throttle and brake, A handbrake, bumpers shift, Y reset, X upright, B camera, D-pad: 4WD, diff lock, slow-mo, setup</small></label></div><button class="btn" id="kr">Restore defaults</button>`;
   o.querySelectorAll('.key').forEach(b=>b.onclick=()=>{wait=b.dataset.k;b.textContent='Press a key';b.classList.add('wait')});$('kr').onclick=()=>{S.keys={...DK};save();tab('ctl')}}
  else if(t==='aud'){o.innerHTML=`<div class="row"><label>Music volume<small id="a1v">${S.mvol??55}%</small></label><input id="a1" type="range" min="0" max="100" value="${S.mvol??55}"></div><div class="row"><label>Engine and effects volume<small id="a2v">${S.svol??100}%</small></label><input id="a2" type="range" min="0" max="100" value="${S.svol??100}"></div>`;
   $('a1').oninput=e=>{S.mvol=+e.target.value;$('a1v').textContent=S.mvol+'%';save()};$('a2').oninput=e=>{S.svol=+e.target.value;$('a2v').textContent=S.svol+'%';save()}}
@@ -683,7 +694,13 @@ addEventListener('keydown',e=>{
  K[e.code]=true;if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
  if(state==='play'&&!e.repeat){const k=S.keys;if(e.code===k.radial)radial(true);if(e.code===k.reset)resetTruck();if(e.code===k.upright)uprightTruck();if(e.code===k.cam)camMode=(camMode+1)%2;if(!ARCADE&&e.code===k.up)gearSel=Math.min(1,gearSel+1);if(!ARCADE&&e.code===k.down)gearSel=Math.max(-1,gearSel-1);
   if(e.code===k.ign){ign=!ign;toast(ign?'Engine started':'Engine off')}if(e.code===k.drive)toggleDrive();if(e.code===k.lock)cycleLock();if(e.code===k.slow)toggleSlow();if(e.code===k.setup)nextSetup()}});
-addEventListener('keyup',e=>K[e.code]=false);addEventListener('blur',()=>{for(const k in K)K[k]=false});document.addEventListener('visibilitychange',()=>{if(document.hidden&&(state==='play'||state==='radial'))go('pause')});
+let rcd=false,lastRC=0;
+addEventListener('contextmenu',e=>{if(state==='play'||state==='radial')e.preventDefault()});
+addEventListener('mousedown',e=>{if(e.button!==2||state!=='play')return;rcd=true;const n=performance.now();if(n-lastRC<320){camOY=camOP=0;camZ=1}lastRC=n});
+addEventListener('mouseup',e=>{if(e.button===2)rcd=false});
+addEventListener('mousemove',e=>{if(rcd&&state==='play'){camOY-=e.movementX*.006;camOP=clamp(camOP+e.movementY*.004,-.6,1.2)}});
+addEventListener('wheel',e=>{if(state==='play'&&camMode===0)camZ=clamp(camZ*(1+Math.sign(e.deltaY)*.08),.45,3)},{passive:true});
+addEventListener('keyup',e=>K[e.code]=false);addEventListener('blur',()=>{for(const k in K)K[k]=false;rcd=false});document.addEventListener('visibilitychange',()=>{if(document.hidden&&(state==='play'||state==='radial'))go('pause')});
 {const k=S.keys,l=a=>k[a].replace(/^Key|^Arrow/,'');$('hint').innerHTML=`${l('throttle')}${l('left')}${l('brake')}${l('right')} drive, Space handbrake<br>${l('up')} shift up, ${l('down')} shift down<br>${l('reset')} reset, ${l('upright')} upright, ${l('cam')} camera<br>${l('drive')} 4WD, ${l('lock')} diff lock, ${l('slow')} slow-mo, ${l('setup')} setup, Esc menu, ${l('radial')} actions`}
 A()?.on?.('volume',()=>{});A()?.on?.('arbiter-ready',()=>{});
 // keyboard + gamepad -> one input record per frame
@@ -748,12 +765,12 @@ function frame(now){
  const vv=[v.GetX(),v.GetY(),v.GetZ()];
  if(state==='menu'||state==='boot'){orbit+=dt*.12;cam.upVector.set(0,1,0);cam.position.set(px+Math.sin(orbit)*9,py+3,pz+Math.cos(orbit)*9);cam.setTarget(new BABYLON.Vector3(px,py+.8,pz))}
  else if(camMode===0){cam.upVector.set(0,1,0);const tgt=spd>3?Math.atan2(v.GetX(),v.GetZ()):Math.atan2(f[0],f[2]);let d=tgt-camYaw;d=Math.atan2(Math.sin(d),Math.cos(d));camYaw+=d*Math.min(1,dt*2.5);
-  const w=new BABYLON.Vector3(px-Math.sin(camYaw)*7.5,py+2.6,pz-Math.cos(camYaw)*7.5);cam.position=BABYLON.Vector3.Lerp(cam.position,w,Math.min(1,dt*8));cam.setTarget(new BABYLON.Vector3(px,py+1.1,pz))}
+  const yw=camYaw+camOY,el=clamp(.197+camOP,-.12,1.45),ds=7.5*camZ,ce=Math.cos(el),wx=px-Math.sin(yw)*ce*ds,wz=pz-Math.cos(yw)*ce*ds,w=new BABYLON.Vector3(wx,Math.max(py+1.1+Math.sin(el)*ds,H(wx,wz)+.6),wz);cam.position=BABYLON.Vector3.Lerp(cam.position,w,Math.min(1,dt*8));cam.setTarget(new BABYLON.Vector3(px,py+1.1,pz))}
  else{ // cockpit: spring-damped pitch, roll and heave from chassis acceleration
   if(!hold&&dt>.001){const h=Math.min(dt,.033),l=rotv({x:-bq.x,y:-bq.y,z:-bq.z,w:bq.w},(vv[0]-pV[0])/dt,(vv[1]-pV[1])/dt,(vv[2]-pV[2])/dt),
    tg=[clamp(l[2],-30,30)*.0035,clamp(-l[0],-30,30)*.0032,clamp(-l[1],-30,30)*.0018];
    for(const[a,b,k]of[['p','pv',0],['r','rv',1],['h','hv',2]]){CG[b]+=((tg[k]-CG[a])*90-CG[b]*11)*h;CG[a]+=CG[b]*h}}
-  const o=rotv(bq,.36,.8+CG.h,.02),t=rotv(bq,.36,.72+CG.p*6,6),u=rotv(bq,CG.r,1,0),ul=Math.hypot(CG.r,1);
+  const o=rotv(bq,.36+camD[0],.8+CG.h+camD[1],.02+camD[2]),t=rotv(bq,.36+camD[0]+6*Math.sin(camOY),.72+CG.p*6+camD[1]-6*Math.sin(camOP),6*Math.cos(camOY)+camD[2]),u=rotv(bq,CG.r,1,0),ul=Math.hypot(CG.r,1);
   cam.upVector.set(u[0]/ul,u[1]/ul,u[2]/ul);cam.position.set(px+o[0],py+o[1],pz+o[2]);cam.setTarget(new BABYLON.Vector3(px+t[0],py+t[1],pz+t[2]))}
  pV[0]=vv[0];pV[1]=vv[1];pV[2]=vv[2];
  if(ckOn)swh.rotationQuaternion=swhBase.multiply(BABYLON.Quaternion.RotationAxis(BABYLON.Axis.Y,-steer*2.8));
