@@ -55,7 +55,8 @@ select,.key,.btn{background:#0d1115;color:var(--ink);border:1px solid var(--line
 (async()=>{
 const $=i=>document.getElementById(i),A=()=>window.Arbiter,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t;
 const prog=(p,t)=>{$('lb').style.width=p+'%';$('lt').textContent=t};
-const TRUCK_URL='assets/webng_truck.glb'; // put the exported model next to index.html, or use a full https URL
+const TRUCK_URL='assets/webng_truck.glb';
+const MUSIC_URL='assets/webngdrive-soundtrack.mp3';
 const ARCADE=false; // arcade auto-gearbox is stowed: flip to true to bring it back
 const DK={ign:'KeyI',up:'KeyX',down:'KeyZ',throttle:'KeyW',brake:'KeyS',left:'KeyA',right:'KeyD',hand:'Space',reset:'KeyR',upright:'KeyU',cam:'KeyC',drive:'KeyF',lock:'KeyG',slow:'KeyT',setup:'KeyV'};
 const LBL={throttle:'Accelerate',brake:'Brake and reverse',left:'Steer left',right:'Steer right',hand:'Handbrake',reset:'Reset and repair',upright:'Upright recover (keeps damage)',cam:'Change camera',up:'Shift up (R, N, D)',down:'Shift down (D, N, R)',ign:'Ignition on/off',drive:'Toggle 2WD / 4WD',lock:'Differential lock (open, rear, all)',slow:'Slow motion',setup:'Next vehicle setup'};
@@ -403,6 +404,12 @@ let hc=0;function compHud(){if(state==='menu'||++hc%8)return;smoke.emitRate=smok
  const col=h=>h>.66?'#6cc04a':h>.33?'#ffb21e':'#e5472f',row=(n,v,c)=>`<div>${n}<b><i style="width:${Math.round(clamp(v,0,1)*100)}%;background:${c}"></i></b></div>`,cr=(n,k)=>row(n,comps[k].h,col(comps[k].h));
  $('comp').innerHTML=cr('Engine','eng')+row('Coolant '+Math.round(temp)+'°C',coolant,temp>110?'#e5472f':col(coolant))+cr('Radiator','rad')+cr('Gearbox','trans')+row('Fuel',fuel,col(fuel))+cr('Tank','tank')+cr('Exhaust','exh')+cr('Axle','diff')+cr('Susp FL','w0')+cr('Susp FR','w1')+cr('Susp RL','w2')+cr('Susp RR','w3')}
 let ckOn=false;function ckToggle(){const on=state!=='menu'&&camMode===1;if(on===ckOn)return;ckOn=on;['cab','doorL','doorR'].forEach(n=>{const m=G[n].m;m.setEnabled(!on)});ck.setEnabled(on);cam.minZ=on?.05:.2}
+// ---- looping music ----
+const MUS=new Audio(MUSIC_URL);MUS.loop=true;MUS.volume=0;let armedM=false;
+addEventListener('pointerdown',()=>armedM=true,{once:true});addEventListener('keydown',()=>armedM=true,{once:true});
+function musicTick(){const want=state!=='play'&&state!=='pause'&&!document.hidden&&!A()?.paused,tv=want?(A()?.volume?.gain??1)*.55:0;
+ MUS.volume=clamp(MUS.volume+clamp(tv-MUS.volume,-.01,.01),0,1);
+ if(want&&MUS.paused&&armedM)MUS.play().catch(()=>{});else if(!want&&MUS.volume<.003&&!MUS.paused)MUS.pause()}
 // ---- procedural audio ----
 const AU={ctx:null,imp:0,last:0,
  init(){if(this.ctx)return;const c=this.ctx=new AudioContext(),o=(t,g)=>{const x=c.createOscillator();x.type=t;x.start();return x};
@@ -413,7 +420,7 @@ const AU={ctx:null,imp:0,last:0,
   const nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.nb=nb;
   const loop=()=>{const s=c.createBufferSource();s.buffer=nb;s.loop=true;s.start();return s},bp=(f,q)=>{const b=c.createBiquadFilter();b.type='bandpass';b.frequency.value=f;b.Q.value=q;return b};
   this.sg=c.createGain();this.sg.gain.value=0;this.b1=bp(920,11);this.b2=bp(1780,14);const sn=loop();sn.connect(this.b1);sn.connect(this.b2);this.b1.connect(this.sg);this.b2.connect(this.sg);this.sg.connect(this.m);
-  this.cg=c.createGain();this.cg.gain.value=0;const cn=loop();cn.connect(bp(1150,2)).connect(this.cg);this.cg.connect(this.m);this.engInit()},
+  this.cg=c.createGain();this.cg.gain.value=0;const cn=loop();cn.connect(bp(1150,2)).connect(this.cg);this.cg.connect(this.m);this.ready=c.audioWorklet.addModule('assets/engine-worklet.js').then(()=>{this.en=new AudioWorkletNode(c,'v8-engine',{outputChannelCount:[2]});this.en.connect(this.m)}).catch(e=>console.warn('engine worklet failed',e));},
  engInit(){const c=this.ctx,mk=(t,f)=>{const x=c.createOscillator();x.type=t;x.frequency.value=f;x.start();return x},bf=(t,f,q)=>{const b=c.createBiquadFilter();b.type=t;b.frequency.value=f;b.Q.value=q;return b},
  shp=n=>{const w=c.createWaveShaper(),cv=new Float32Array(512);for(let i=0;i<512;i++){const x=i/255.5-1;cv[i]=Math.pow(Math.max(0,(x-.55)/.45),n)*2-.5}w.curve=cv;return w};
  this.pa=mk('sawtooth',50);this.pb=mk('sawtooth',50.2);this.sb=mk('sine',25);this.jit=mk('sine',6.5);this.jg=c.createGain();this.jg.gain.value=0;this.jit.connect(this.jg);this.jg.connect(this.pa.frequency);this.jg.connect(this.pb.frequency);
@@ -430,7 +437,7 @@ const AU={ctx:null,imp:0,last:0,
   set(this.ig.gain,th*(.02+.07*rn)*T.on);set(this.ib.frequency,500+rn*1800);set(this.wg.gain,clamp(T.speed/40,0,1)*.03);set(this.wh.frequency,T.speed*38+60)},
  up(T,hold){if(!this.ctx)return;const c=this.ctx,t=c.currentTime,set=(p,v)=>p.setTargetAtTime(v,t,.015),vol=(A()?.volume?.gain??1)*.5;
   set(this.m.gain,hold||document.hidden?0:vol);const f0=T.rpm/60*3;set(this.o[0].frequency,f0);set(this.o[1].frequency,f0*.5);set(this.o[2].frequency,f0*2.005);
-  set(this.f.frequency,220+T.rpm/T.maxRpm*900+T.throttle*1800);set(this.eg.gain,0);this.eng(T,set);set(this.ld.gain,T.rpm>=T.maxRpm*.98?.08:0);
+  set(this.f.frequency,220+T.rpm/T.maxRpm*900+T.throttle*1800);set(this.eg.gain,0);this.en?.port.postMessage({rpm:T.rpm,load:T.throttle,on:T.on,miss:engD,exh:exD,cab:camMode,gain:1});set(this.ld.gain,T.rpm>=T.maxRpm*.98?.08:0);
   const sl=clamp((T.slip-.25)/.75,0,1)*clamp(T.speed/5,0,1);set(this.sg.gain,sl*.35);set(this.b1.frequency,920+clamp(T.speed/30,0,1)*140);set(this.b2.frequency,1780-clamp(T.speed/30,0,1)*140);
   set(this.cg.gain,T.scrape*clamp(T.speed/10,0,1)*.3)},
  hit(imp,crunch){if(!this.ctx||this.imp>=6)return;const c=this.ctx,t=c.currentTime;if(t-this.last<.045)return;this.last=t;this.imp++;const g=clamp(imp,.2,1.4)*.5;
@@ -438,6 +445,7 @@ const AU={ctx:null,imp:0,last:0,
   if(crunch){const s=c.createBufferSource();s.buffer=this.nb;const b=c.createBiquadFilter();b.type='bandpass';b.frequency.value=450+Math.random()*650;b.Q.value=3.5;const r=c.createBiquadFilter();r.type='bandpass';r.frequency.value=2350;r.Q.value=12;
    const sgn=c.createGain();sgn.gain.setValueAtTime(g,t);sgn.gain.exponentialRampToValueAtTime(.001,t+.3);s.connect(b).connect(sgn);s.connect(r).connect(sgn);sgn.connect(this.m);s.start(t);s.stop(t+.35)}
   o.onended=()=>this.imp--}};
+const AU={ctx:null,init(){this.ctx??=new AudioContext({sampleRate:44100,latencyHint:'interactive'})}};
 const arm=()=>{AU.init();AU.ctx.resume()};addEventListener('keydown',arm,{once:true});addEventListener('pointerdown',arm,{once:true});
 // ---- state, input, UI ----
 let state='boot';const K={};let ign=true,gHold=0,clutchF=1,engD=0,exD=0,gearSel=0,fg=1,curG=0,shT=0,steerSign=1,cal=0,calLock=false,steer=0,camMode=0,camYaw=0,orbit=0,scrape=0,cd=0,dmgPct=0,rumble=0,slow=false,rollK=0,lastRum=0,GP=null,gpPrev=[];
