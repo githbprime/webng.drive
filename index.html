@@ -55,7 +55,7 @@ select,.key,.btn{background:#0d1115;color:var(--ink);border:1px solid var(--line
 (async()=>{
 const $=i=>document.getElementById(i),A=()=>window.Arbiter,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t;
 const prog=(p,t)=>{$('lb').style.width=p+'%';$('lt').textContent=t};
-const TRUCK_URL='webng_truck.glb'; // put the exported model next to index.html, or use a full https URL
+const TRUCK_URL='assets/webng_truck.glb'; // put the exported model next to index.html, or use a full https URL
 const ARCADE=false; // arcade auto-gearbox is stowed: flip to true to bring it back
 const DK={ign:'KeyI',up:'KeyX',down:'KeyZ',throttle:'KeyW',brake:'KeyS',left:'KeyA',right:'KeyD',hand:'Space',reset:'KeyR',upright:'KeyU',cam:'KeyC',drive:'KeyF',lock:'KeyG',slow:'KeyT',setup:'KeyV'};
 const LBL={throttle:'Accelerate',brake:'Brake and reverse',left:'Steer left',right:'Steer right',hand:'Handbrake',reset:'Reset and repair',upright:'Upright recover (keeps damage)',cam:'Change camera',up:'Shift up (R, N, D)',down:'Shift down (D, N, R)',ign:'Ignition on/off',drive:'Toggle 2WD / 4WD',lock:'Differential lock (open, rear, all)',slow:'Slow motion',setup:'Next vehicle setup'};
