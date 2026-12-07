@@ -6,8 +6,8 @@
 // (hand-fit, not a dyno measurement of any specific engine); swap the TQ table for measured data when you have it.
 const TAU = Math.PI * 2;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-const CYL = [1, 8, 4, 3, 6, 5, 7, 2];   // firing order
-const BANK = [0, 1, 1, 0, 1, 0, 0, 1];   // 0 = left bank (1,3,5,7), 1 = right bank (2,4,6,8)
+const CYL = [ 1, 5, 4, 2, 6, 3, 7, 8]; // Ford Windsor / Gavril V8 firing order
+const BANK = [ 1, 0, 1, 1, 0, 1, 0, 0]; // 0 = left bank (5,6,7,8), 1 = right bank (1,2,3,4)
 const TQ = [[400, .5], [900, .72], [1500, .9], [2500, 1], [3500, .97], [4500, .85], [5600, .66]]; // rpm, relative torque
 const torque = r => {
   if (r <= TQ[0][0]) return TQ[0][1];
