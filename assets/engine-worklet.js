@@ -45,18 +45,25 @@ class V8 extends AudioWorkletProcessor {
     this.T = { rpm: 900, load: 0, on: 1, miss: 0, exh: 0, cab: 0, gain: 1 };
     this.port.onmessage = e => Object.assign(this.T, e.data);
     this.rpm = 900; this.load = 0; this.on = 0; this.cab = 0; this.c = 0; this.e = -1; this.ex = [0, 0]; this.vt = 0; this.dk = .99;
-    this.cv = Array.from({ length: 9 }, () => .88 + Math.random() * .24); // fixed per-cylinder variation = idle lope
-    this.pipe = [new Pipe(2.1), new Pipe(2.45)];
-    this.mf0 = new Bq('lp', 1300, .6); this.mf1 = new Bq('bp', 110, 2.5); this.hp = new Bq('hp', 28, .7);
-    this.ib = new Bq('bp', 520, .9); this.vh = new Bq('hp', 2500, .7); this.th = new Bq('lp', 95, .8); this.cl = new Bq('lp', 1400, .6);
+    this.cv = Array.from({ length: 9 }, () => .96 + Math.random() * .08);
+    this.pipe = [ new Pipe( 1.15), new Pipe( 1.45)];
+    this.ypipe = new Pipe( 2.2);
+    this.mf0 = new Bq('lp', 650, .55);
+    this.mf1 = new Bq('bp', 85, 1.8);
+    this.hp = new Bq('hp', 32, .7);
+    this.ib = new Bq('bp', 380, .8);   // Deeper, muted stock airbox intake
+    this.vh = new Bq('hp', 2200, .7);
+    this.th = new Bq('lp', 80, .9);
+    this.cl = new Bq('lp', 1100, .6);
   }
   fire(e) {
     const T = this.T, cy = CYL[e], b = BANK[e], load = this.load, rpm = this.rpm;
     if (Math.random() < T.miss * .55) return; // damaged engine misfires
-    const idle = clamp((1500 - rpm) / 800, 0, 1);
-    let a = (.22 + .78 * load) * torque(rpm) * this.cv[cy] * (1 + (Math.random() - .5) * (.1 + .25 * idle));
-    if (load < .06 && rpm > 1800) { a *= .3; if (Math.random() < .035) a *= 3; } // overrun burble and pops
-    this.ex[b] += a * 1.6; this.vt = .012 + .05 * rpm / 5600;
+    const idle = clamp(( 1100 - rpm) / 500, 0, 1);
+    let a = (.25 + .75 * load) * torque( rpm) * this.cv[ cy] * ( 1 + ( Math.random() - .5) * (.03 + .05 * idle));
+    if ( load < .06 && rpm > 1600) a *= .22; 
+    this.ex[ b] += a * 1.4;
+    this.vt = .004 + .018 * rpm / 5600; // Quieter hydraulic lifters
   }
   process(_, outs) {
     const o = outs[0], L = o[0], R = o[1] || o[0], T = this.T, n = L.length, sr = sampleRate, rt = Math.max(T.rpm, 250);
@@ -66,7 +73,10 @@ class V8 extends AudioWorkletProcessor {
       this.c += this.rpm / 60 / sr / 2; if (this.c >= 1) this.c -= 1;
       const e = (this.c * 8) | 0; if (e !== this.e) { this.e = e; this.fire(e); }
       this.ex[0] *= dk; this.ex[1] *= dk; this.vt *= .996;
-      const nz = Math.random() * 2 - 1, pl = this.pipe[0].p(this.ex[0] * (.7 + .3 * nz), k), pr = this.pipe[1].p(this.ex[1] * (.7 + .3 * nz), k), ex = pl + pr;
+      const nz = Math.random() * 2 - 1;
+      const pl = this.pipe[ 0].p( this.ex[ 0] * (.85 + .15 * nz), k * .7);
+      const pr = this.pipe[ 1].p( this.ex[ 1] * (.85 + .15 * nz), k * .7);
+      const ex = this.ypipe.p(( pl + pr) * .65, k); // Merges both banks into one stock exhaust;
       const m = this.hp.p(this.mf0.p(ex) + .6 * this.mf1.p(ex)), rn = this.rpm / 5600;
       const ins = this.ib.p(nz) * this.load * rn * rn * (.6 + .4 * Math.sin(TAU * this.c * 8)) * 2.2;
       const out = m * 1.1 + ins + this.vh.p(nz) * this.vt * 3, thump = this.th.p(this.ex[0] + this.ex[1]) * 2.2;
