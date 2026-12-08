@@ -5,19 +5,21 @@
 // the banks mix (crossover), pass the muffler, then blend between outside and cabin sound. Intake roar, valve tick and combustion thump are added.
 const TAU = Math.PI * 2;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-const TQ = [[400, .5], [900, .72], [1500, .9], [2500, 1], [3500, .97], [4500, .85], [5600, .66]]; // replaced by the {tq} message
-const torque = r => {
-  if (r <= TQ[0][0]) return TQ[0][1];
-  for (let i = 1; i < TQ.length; i++) if (r <= TQ[i][0]) { const a = TQ[i - 1], b = TQ[i]; return a[1] + (b[1] - a[1]) * (r - a[0]) / (b[0] - a[0]); }
-  return TQ[TQ.length - 1][1];
-};
+
+const TQ = [
+  [400, 0.45], [800, 0.68], [1500, 0.85], [2200, 0.96], [3000, 1.00],
+  [3800, 0.95], [4500, 0.86], [5200, 0.72], [5600, 0.62]
+];
+
 const DEF = {
-  cylinders: 8, firingOrder: [1, 8, 4, 3, 6, 5, 7, 2], bankOf: [0, 1, 0, 1, 0, 1, 0, 1], fireAngles: null, dispScale: 1, idleLope: .25,
-  pulse: { gain: 1.6, tau: .028, noise: .3 },
-  pipes: [{ len: 2.1, loss: .3, fb: .8 }, { len: 2.45, loss: .3, fb: .8 }], crossover: 0, stereo: .2,
-  muffler: { lpHz: 1300, lpQ: .6, resHz: 110, resQ: 2.5, resGain: .6 }, hpHz: 28,
-  intake: { gain: 2.2, bpHz: 520, q: .9 }, valve: { gain: 3, hpHz: 2500 }, thump: { gain: 2.2, lpHz: 95 },
-  cabin: { lpHz: 1400, body: .9, thump: 1.2 }, rasp: .5, master: .6
+  cylinders: 8, dispScale: 0.92, idleLope: 0.22,
+  pulse: { gain: 1.55, tau: 0.027, noise: 0.28 },
+  pipes: [{ len: 2.25, loss: 0.32, fb: 0.80 }, { len: 2.55, loss: 0.32, fb: 0.80 }],
+  crossover: 0.25, stereo: 0.20,
+  muffler: { lpHz: 1150, lpQ: 0.60, resHz: 105, resQ: 2.4, resGain: 0.55 },
+  hpHz: 28, intake: { gain: 1.9, bpHz: 490, q: 0.9 },
+  valve: { gain: 3.1, hpHz: 2450 }, thump: { gain: 2.1, lpHz: 92 },
+  cabin: { lpHz: 1250, body: 0.92, thump: 1.25 }, rasp: 0.45, master: 0.60
 };
 const merge = (a, b) => {
   const o = Array.isArray(a) ? a.slice() : { ...a };
