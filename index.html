@@ -6,7 +6,7 @@
 <style>
 :root{--bg:#101214;--pn:#17191cee;--ln:#33373c;--ink:#f1f1f1;--dim:#9aa0a6;--or:#ff6a1a;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:inherit}html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.35 Overpass,system-ui,sans-serif;overflow:hidden;user-select:none}
-#c{position:fixed;inset:0;width:100%;height:100%;outline:0;display:block}[hidden]{display:none!important}[data-img]{background-size:cover;background-position:center}body.live .bg[data-img]{background-image:none!important}.tl:before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 50%,#000b);pointer-events:none}.pv{aspect-ratio:16/9;width:100%;background:#0004;margin-bottom:8px}button{font:inherit;color:inherit}
+#c{position:fixed;inset:0;width:100%;height:100%;outline:0;display:block}[hidden]{display:none!important}[data-img]{background-size:cover;background-position:center}body.live .bg[data-img]{background-image:none!important}.tl:before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 50%,#000b);pointer-events:none}.pv{height:150px;background:#0004;margin-bottom:8px}button{font:inherit;color:inherit}
 .scr{position:fixed;inset:0;display:flex}.sl{display:inline-block;width:10px;height:1.1em;background:var(--or);transform:skewX(-20deg);margin:0 9px -.2em}
 .bg{position:fixed;inset:0;background:radial-gradient(ellipse 70% 40% at 75% 100%,#5b4c40 0,transparent 70%),radial-gradient(ellipse 60% 30% at 20% 100%,#6d5d4d 0,transparent 70%),linear-gradient(#5d86b3 0,#9db8d0 48%,#b09a82 74%,#5b4a3b 100%)}
 #cfg .bg{filter:blur(6px) brightness(.5)}
@@ -14,18 +14,18 @@
 .logo{position:relative;background:#fff;color:#1b1b1b;font:italic 800 clamp(26px,4vw,42px)/1 Overpass,sans-serif;padding:8px 44px}.logo em{font-style:italic;color:var(--or)}
 .logo:before,.logo:after{content:"";position:absolute;top:0;bottom:0;width:24px;background:var(--or)}.logo:before{left:-30px;transform:skewX(-20deg)}.logo:after{right:-30px;transform:skewX(-20deg)}
 .mg{position:relative;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;width:min(880px,94vw)}
-.tl{position:relative;border:0;text-align:left;padding:0;cursor:pointer;color:#fff;aspect-ratio:16/9;min-height:0;background:linear-gradient(160deg,var(--a,#3a4350),var(--b,#1d2128))}
+.tl{position:relative;border:0;text-align:left;padding:0;cursor:pointer;color:#fff;min-height:clamp(64px,9vw,104px);background:linear-gradient(160deg,var(--a,#3a4350),var(--b,#1d2128))}
 .tl span{position:absolute;left:12px;bottom:8px;font:italic 700 16px Overpass,sans-serif;text-shadow:0 1px 3px #000}
 .tl:hover,.tl:focus-visible,.tl.on{outline:0;box-shadow:inset 0 0 0 2px var(--or)}
 .tl.lk{filter:saturate(.3) brightness(.75);cursor:default}.tl.lk:hover{box-shadow:none}.tl.lk:after{content:"Soon";position:absolute;top:6px;right:6px;font-size:11px;background:#0009;padding:1px 6px}
 .tl.nw:after{content:"New";position:absolute;top:5px;right:7px;font:700 11px Overpass,system-ui,sans-serif;color:#6aa7ff}
-.side{display:flex;flex-direction:column;gap:4px;justify-content:flex-end}.bt{flex:1;background:#5d6166d9;border:0;padding:10px 12px;text-align:center;cursor:pointer}.bt:hover{background:#7a7f85}.bt.rd{background:#c4513a}.bt.rd:hover{background:#dd6248}
+.side{display:flex;flex-direction:column;gap:4px;justify-content:flex-end}.bt{background:#5d6166d9;border:0;padding:10px 12px;text-align:center;cursor:pointer}.bt:hover{background:#7a7f85}.bt.rd{background:#c4513a}.bt.rd:hover{background:#dd6248}
 #foot{position:relative;color:#fffb;font-size:12px;text-shadow:0 1px 2px #000;text-align:center;padding:0 10px}
 #cfg{flex-direction:column;z-index:3;padding:8px 3vw 36px}.crumb{position:relative;display:flex;gap:9px;align-items:center;font-size:13px;color:#ddd;height:34px}.crumb button{background:#000a;border:1px solid var(--ln);padding:3px 14px;cursor:pointer}
 .cm{position:relative;flex:1;min-height:0;display:flex;gap:6px;margin:6px 0 8px}.pn{background:var(--pn);padding:8px 10px;overflow:auto}.pn.m{flex:1}.pn.s{width:min(300px,36vw)}
 .pn h2{margin:0 0 6px;font:italic 800 20px Overpass,system-ui,sans-serif;display:flex;align-items:center}.pn h2:before,.pn h3:before{content:"";width:6px;height:1em;background:var(--or);transform:skewX(-20deg);margin-right:9px}
 .pn h3{margin:12px 0 5px;font:700 13px Overpass,system-ui,sans-serif;display:flex;align-items:center}.pn h3:before{width:4px;margin-right:7px}.dm{color:#c7c9cc;font-size:13px;margin:6px 0 10px}
-.tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px}.tg .tl{min-height:0}.tg .tl span{font-size:12px;bottom:5px;left:7px}
+.tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:4px}.tg .tl{min-height:76px}.tg .tl span{font-size:12px;bottom:5px;left:7px}
 .stp{position:relative;display:flex;align-items:stretch;background:#090a0cf2;height:56px;margin:0 -3vw;padding-left:3vw}
 .sb{background:none;border:0;border-bottom:4px solid transparent;padding:0 22px;cursor:pointer;color:var(--dim);font-weight:600}.sb.on{color:#fff;border-color:var(--or);background:#ffffff10}
 .go{margin-left:auto;background:var(--or);border:0;padding:0 7vw 0 56px;cursor:pointer;font:italic 800 26px Overpass,system-ui,sans-serif;clip-path:polygon(24px 0,100% 0,100% 100%,0 100%)}.go:hover{background:#ff8444}
@@ -75,10 +75,10 @@ body.live .bg{background:linear-gradient(90deg,#000a,#0003 60%,#0000)}body.live 
 <div id="mmw"><div id="mmi"><canvas id="mmc" width="240" height="240"></canvas></div><i class="car"></i></div><div id="mml">West Coast, USA</div>
 <div id="gauge"><svg viewBox="0 0 200 200"><path class="tr" pathLength="100" d="M40.6 159.4A84 84 0 1 1 159.4 159.4"/><path id="rp" class="fl" pathLength="100" stroke-dasharray="0 100" d="M40.6 159.4A84 84 0 1 1 159.4 159.4"/><g id="ticks"></g></svg><span id="rpmu">x1000 RPM</span><b id="spd">0</b><span id="unit">mph</span><div id="gear">N</div><div id="aux"></div></div></div>
 <nav id="menu" class="scr"><div class="bg" data-img="menu-background"></div><div class="logo">WebNG<em>.drive</em></div>
-<div class="mg"><button class="tl nw" style="grid-column:span 4;--a:#8a5530;--b:#1c1410" data-a="fr" data-img="tile-freeroam"><span>Freeroam</span></button>
-<button class="tl lk" style="grid-column:span 4" data-a="soon" data-img="tile-quickstart"><span>Quick-Start Experiences</span></button><button class="tl lk" style="grid-column:span 4" data-a="soon" data-img="tile-splitscreen"><span>Split-Screen</span></button>
-<button class="tl lk" style="grid-column:span 3" data-a="soon" data-img="tile-career"><span>Career</span></button><button class="tl lk" style="grid-column:span 3" data-a="soon" data-img="tile-gameplay"><span>Gameplay Selector</span></button><button class="tl lk" style="grid-column:span 3" data-a="soon" data-img="tile-rally"><span>Rally</span></button><button class="tl lk" style="grid-column:span 3" data-a="soon" data-img="tile-more"><span>More...</span></button>
-<div class="side" style="grid-column:1/-1;flex-direction:row"><button class="bt" data-a="opts">Options</button><button class="bt" data-a="soon">Credits</button><button class="bt rd" data-a="quit">Quit</button></div></div><div id="foot"></div></nav>
+<div class="mg"><button class="tl nw" style="grid-column:span 5;--a:#8a5530;--b:#1c1410;min-height:clamp(90px,13vw,150px)" data-a="fr" data-img="tile-freeroam"><span>Freeroam</span></button>
+<button class="tl lk" style="grid-column:span 4" data-a="soon" data-img="tile-quickstart"><span>Quick-Start Experiences</span></button><button class="tl lk" style="grid-column:span 3" data-a="soon" data-img="tile-splitscreen"><span>Split-Screen</span></button>
+<button class="tl lk" style="grid-column:span 2" data-a="soon" data-img="tile-career"><span>Career</span></button><button class="tl lk" style="grid-column:span 2" data-a="soon" data-img="tile-gameplay"><span>Gameplay Selector</span></button><button class="tl lk" style="grid-column:span 2" data-a="soon" data-img="tile-rally"><span>Rally</span></button><button class="tl lk" style="grid-column:span 2" data-a="soon" data-img="tile-more"><span>More...</span></button>
+<div class="side" style="grid-column:span 4"><button class="bt" data-a="opts">Options</button><button class="bt" data-a="soon">Credits</button><button class="bt rd" data-a="quit">Quit</button></div></div><div id="foot"></div></nav>
 <div id="cfg" class="scr" hidden><div class="bg" data-img="menu-background"></div><div class="crumb"><button data-a="cfgback">&lsaquo; Back</button><span>Menu</span>&rsaquo;<span>Freeroam Configurator</span>&rsaquo;<b id="crumb">Location</b></div>
 <div class="cm"><div class="pn m" id="cpane"></div><div class="pn s" id="cside"></div></div><div class="stp" id="stp"></div></div>
 <div id="esc" class="scr" hidden><h2>Paused</h2><button class="item" data-a="resume">Resume</button><button class="item" data-a="reset">Reset and repair vehicle</button><button class="item" data-a="upright">Upright recover (keep damage)</button><button class="item" data-a="reload">Reload map</button><button class="item" data-a="opts">Options</button><button class="item" data-a="home">Main menu</button><button class="item" data-a="quit">Exit game</button></div>
@@ -104,7 +104,7 @@ const save=()=>{try{localStorage.setItem('webng',JSON.stringify(S))}catch(e){}};
 window.addEventListener('beforeunload',save);
 window.addEventListener('message',e=>{if(e.data?.type==='ARBITER_SAVE')save()});
 // ---- hardware scan ----
-const PRE={Low:{hz:240,scale:100,shadows:true,shadow:1024,trees:200,grass:0,clouds:0,aniso:2},Medium:{hz:360,scale:90,shadows:true,shadow:1024,trees:200,grass:5000,clouds:3,bloom:1,fxaa:1,aniso:4},High:{hz:480,scale:100,shadows:true,shadow:2048,trees:200,grass:18000,clouds:5,bloom:1,fxaa:1,msaa:4,dof:1,rays:1,pcf:1,aniso:8},Ultra:{hz:480,scale:100,shadows:true,shadow:4096,trees:200,grass:40000,clouds:5,bloom:1,fxaa:1,msaa:4,dof:1,rays:1,pcf:1,ssao:1,grain:1,sharp:1,ca:1,probe:1,aniso:16}};
+const PRE={Low:{fx:.5,hz:240,scale:100,shadows:true,shadow:1024,trees:200,grass:0,clouds:0,aniso:2},Medium:{fx:.75,hz:360,scale:90,shadows:true,shadow:1024,trees:200,grass:5000,clouds:3,bloom:1,fxaa:1,aniso:4},High:{fx:1,hz:480,scale:100,shadows:true,shadow:2048,trees:200,grass:18000,clouds:5,bloom:1,fxaa:1,msaa:4,dof:1,rays:1,pcf:1,aniso:8},Ultra:{fx:1.3,hz:480,scale:100,shadows:true,shadow:4096,trees:200,grass:40000,clouds:5,bloom:1,fxaa:1,msaa:4,dof:1,rays:1,pcf:1,ssao:1,grain:1,sharp:1,ca:1,probe:1,aniso:16}};
 let gpu='unknown GPU';try{const g=document.createElement('canvas').getContext('webgl2'),e=g.getExtension('WEBGL_debug_renderer_info');gpu=g.getParameter(e.UNMASKED_RENDERER_WEBGL)}catch(e){}
 const cores=navigator.hardwareConcurrency||4,mem=navigator.deviceMemory||4,mob=/Mobi|Android/i.test(navigator.userAgent)||!!A()?.mobile;
 const weak=/Intel|Mali|Adreno|PowerVR|SwiftShader|llvmpipe|Apple GPU/i.test(gpu);
@@ -155,7 +155,7 @@ $('lic').innerHTML=LI.map(p=>`<i><svg viewBox="0 0 24 24">${p}</svg></i>`).join(
 const TIPS=[['Press E to open the radial menu: repair, setups and more.','E'],['Many vehicles are not suited for spirited driving in stock form. Try the Street / drift setup.',''],['You start in neutral. X shifts into drive, Z shifts into reverse.','X'],['Reset and repair with R, or flip upright and keep the damage with U.','R'],['The Off-road crawler setup has 4WD and locked diffs for mud and sand.','F']];
 const IMGS=new Map();   // UI pictures come from assets/images/<name>.png (made by Options > Display > Gallery); missing ones keep the gradients
 function tryImg(n){if(!IMGS.has(n))IMGS.set(n,new Promise(r=>{const i=new Image();i.onload=()=>r(i.src);i.onerror=()=>r(null);i.src='assets/images/'+n+'.png'}));return IMGS.get(n)}
-function applyImgs(root=document){root.querySelectorAll('[data-img]').forEach(async el=>{const u=await tryImg(el.dataset.img);if(u)el.style.backgroundImage='url("'+u+'")'})}
+function applyImgs(root=document){root.querySelectorAll('[data-img]').forEach(async el=>{const u=await tryImg(el.dataset.img);if(u){const st=el.style;st.backgroundImage='url("'+u+'")';st.backgroundSize='cover';st.backgroundPosition='center';st.backgroundRepeat='no-repeat'}})}
 const CF={step:0,veh:S.veh||'stock'},CP={stock:[0,0],crawler:[1,2],drift:[0,1],derby:[0,0]},
  CFV=[['stock','Stock','Factory D-Series: rear drive, road springs, open diff.'],['crawler','Off-road crawler','Lifted, 4WD, locked diffs, big soft tyres.'],['drift','Street / drift','Lowered, stiff, rear drive, locked rear diff.'],['derby','Derby','Stripped panels, soft springs, rear drive.']],
  LV=[['utah','Utah, USA'],['italy','Italy'],['jv','Johnson Valley'],['isle','Small Island']],
@@ -600,13 +600,17 @@ function shock(i,wx,wy,wz){const l=rotv({x:-bq.x,y:-bq.y,z:-bq.z,w:bq.w},wx-truc
  {const t=1-comps['w'+i].h;if(t>.02){const Q=BABYLON.Quaternion;k.s.rotationQuaternion.multiplyInPlace(Q.RotationAxis(BABYLON.Axis.X,t*.55*(i%2?1:-1)));k.c.rotationQuaternion.multiplyInPlace(Q.RotationAxis(BABYLON.Axis.Z,t*.4));k.a.rotationQuaternion.multiplyInPlace(Q.RotationAxis(BABYLON.Axis.Y,t*.3*(i<2?1:-1)));k.s.scaling.x=k.s.scaling.z=1+t*.35;if(t>.88){k.c.scaling.y*=.45;k.s.scaling.y*=.7}}}}
 // smoke / steam from damaged engine and radiator; tyre smoke and dust per wheel
 const ptx=new BABYLON.DynamicTexture('pt',64,scene),pcx=ptx.getContext(),grd=pcx.createRadialGradient(32,32,2,32,32,30);grd.addColorStop(0,'rgba(255,255,255,1)');grd.addColorStop(1,'rgba(255,255,255,0)');pcx.fillStyle=grd;pcx.fillRect(0,0,64,64);ptx.update();
-const mkPS=(x,y,z,c,sz,life)=>{const en=new BABYLON.TransformNode('e',scene);en.parent=truck;en.position.set(x,y,z);const ps=new BABYLON.ParticleSystem('ps',150,scene);ps.particleTexture=ptx;ps.emitter=en;
+async function mkTex(n){const u=await tryImg(n);if(!u)return ptx;const t=new BABYLON.Texture(u,scene);t.hasAlpha=true;return t}   // assets/images/<n>.png, soft round fallback if missing
+const dustTex=await mkTex('dust-particle'),smokeTex=await mkTex('smoke-particle');
+function billow(ps,grow,spin){ps.blendMode=BABYLON.ParticleSystem.BLENDMODE_STANDARD;ps.minInitialRotation=0;ps.maxInitialRotation=6.283;ps.minAngularSpeed=-spin;ps.maxAngularSpeed=spin;
+ ps.addSizeGradient(0,.4,.55);ps.addSizeGradient(1,grow,grow*1.4);ps.addVelocityGradient(0,1);ps.addVelocityGradient(1,.12)}   // puffs start small, swell as they drift and slow down
+const mkPS=(x,y,z,c,sz,life,tex)=>{const en=new BABYLON.TransformNode('e',scene);en.parent=truck;en.position.set(x,y,z);const ps=new BABYLON.ParticleSystem('ps',150,scene);ps.particleTexture=tex||smokeTex;ps.emitter=en;
  ps.minEmitBox=new BABYLON.Vector3(-.1,0,-.1);ps.maxEmitBox=new BABYLON.Vector3(.1,0,.1);ps.color1=ps.color2=c;ps.colorDead=new BABYLON.Color4(c.r,c.g,c.b,0);ps.minSize=sz*.5;ps.maxSize=sz;ps.minLifeTime=life*.6;ps.maxLifeTime=life;ps.emitRate=0;
  ps.direction1=new BABYLON.Vector3(-.4,1.2,-.4);ps.direction2=new BABYLON.Vector3(.4,2,.4);ps.gravity=new BABYLON.Vector3(0,.8,0);ps.minEmitPower=.6;ps.maxEmitPower=1.4;ps.start();return ps};
-const smoke=mkPS(0,.35,1.7,new BABYLON.Color4(.1,.1,.1,.6),.9,1.6),steam=mkPS(0,.3,2.2,new BABYLON.Color4(.95,.95,.95,.5),.8,1.4);
-const wfx=[0,1,2,3].map(()=>{const em=new BABYLON.Vector3(),ps=new BABYLON.ParticleSystem('wf',90,scene);ps.particleTexture=ptx;ps.emitter=em;ps.minEmitBox=new BABYLON.Vector3(-.15,0,-.15);ps.maxEmitBox=new BABYLON.Vector3(.15,0,.15);
- ps.color1=ps.color2=new BABYLON.Color4(.85,.85,.85,.5);ps.colorDead=new BABYLON.Color4(.85,.85,.85,0);ps.minSize=.4;ps.maxSize=1.1;ps.minLifeTime=.5;ps.maxLifeTime=1.1;ps.emitRate=0;
- ps.direction1=new BABYLON.Vector3(-.6,.5,-.6);ps.direction2=new BABYLON.Vector3(.6,1.4,.6);ps.gravity=new BABYLON.Vector3(0,.3,0);ps.minEmitPower=.4;ps.maxEmitPower=1.1;ps.start();return{ps,em,col:''}});
+const smoke=mkPS(0,.35,1.7,new BABYLON.Color4(.1,.1,.1,.6),.9,1.6,smokeTex),steam=mkPS(0,.3,2.2,new BABYLON.Color4(.95,.95,.95,.5),.8,1.4,smokeTex);billow(smoke,3,.5);billow(steam,2.4,.5);
+const wfx=[0,1,2,3].map(()=>{const em=new BABYLON.Vector3(),ps=new BABYLON.ParticleSystem('wf',260,scene);ps.particleTexture=dustTex;ps.emitter=em;ps.minEmitBox=new BABYLON.Vector3(-.15,0,-.15);ps.maxEmitBox=new BABYLON.Vector3(.15,0,.15);
+ ps.color1=ps.color2=new BABYLON.Color4(.85,.85,.85,.5);ps.colorDead=new BABYLON.Color4(.85,.85,.85,0);ps.minSize=.5;ps.maxSize=1.3;ps.minLifeTime=.9;ps.maxLifeTime=2.2;ps.emitRate=0;
+ ps.direction1=new BABYLON.Vector3(-.6,.5,-.6);ps.direction2=new BABYLON.Vector3(.6,1.4,.6);ps.gravity=new BABYLON.Vector3(0,.3,0);ps.minEmitPower=.4;ps.maxEmitPower=1.1;billow(ps,2.6,.7);ps.start();return{ps,em,col:''}});
 let hc=0,vdT=0;const vdC={},vdB={},LP=['','Dented','Heavily Dented','Crushed','Detached'],LC=['','Damaged','Heavily Damaged','Destroyed','Destroyed'],
  pH=n=>{const P=panelBy(n);return!P?1:!P.on?0:clamp(1-P.crush/.5,0,1)},vdCol=h=>h>=.97?'':h>.66?'#8f8c22':h>.33?'#c47a1b':'#c0261c',bkt=h=>h>=.97?0:h>.66?1:h>.33?2:h>.08?3:4,
  VDP=[['d_fl',['fenderL'],'Front Left Fender'],['d_fr',['fenderR'],'Front Right Fender'],['d_fb',['grille','fbump','hood'],'Front End'],['d_dl',['doorL'],'Left Door'],['d_dr',['doorR'],'Right Door'],['d_bl',['bedL'],'Left Bed Panel'],['d_br',['bedR'],'Right Bed Panel'],['d_rl',['rbump'],'Rear Bumper'],['d_rr',['rbump'],'Rear Bumper'],['d_tg',['tailgate'],'Tailgate']],
@@ -753,9 +757,9 @@ function tab(t){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle(
   $('g1').onchange=e=>{S.preset=e.target.value;const q=Q();S.scale=q.scale;S.shadows=q.shadows;gfxSafe();tab('gfx')};
   $('g2').oninput=e=>{S.scale=+e.target.value;$('g2v').textContent=S.scale+'%';gfxSafe()};$('g3').onchange=e=>{S.fps=+e.target.value};
   $('g4').onchange=e=>{S.shadows=e.target.checked;gfxSafe()};$('g5').oninput=e=>{S.fov=+e.target.value;$('g5v').textContent=S.fov+'°';gfxSafe()};$('g6').onchange=e=>{S.units=e.target.value;save()};$('g7').onchange=e=>{S.phz=e.target.value;physCap=999;if(gameReady)setPhz();save()};$('g8').onchange=e=>{S.renderer=e.target.value;save();toast('Renderer applies next launch')}}}
-let ssao=null,probe=null,lastProbe=0;
+let ssao=null,probe=null,lastProbe=0,fxK=1;
 function gfx(fq){const q=Object.assign({},fq||Q()),gpu=gpuMode==='WebGPU';if(gpu){q.bloom=q.fxaa=q.dof=q.rays=q.ssao=q.probe=q.grain=q.sharp=q.ca=0;q.msaa=1}
- engine.setHardwareScalingLevel(fq?1:100/S.scale);dl.shadowEnabled=(fq?true:S.shadows)&&!gpu;cam.fov=S.fov*Math.PI/180;
+ fxK=q.fx||1;engine.setHardwareScalingLevel(fq?1:100/S.scale);dl.shadowEnabled=(fq?true:S.shadows)&&!gpu;cam.fov=S.fov*Math.PI/180;
  tree.thinInstanceCount=Math.min(tc,q.trees);blade.thinInstanceCount=Math.min(grassN,q.grass||0);skyM.setFloat('oct',q.clouds||0);
  sg.usePercentageCloserFiltering=!!q.pcf;sg.useBlurExponentialShadowMap=!q.pcf;
  try{if(q.pcf)sg.filteringQuality=BABYLON.ShadowGenerator.QUALITY_HIGH;if(sg.mapSize!==(q.shadow||1024))sg.mapSize=q.shadow||1024}catch(e){console.warn('shadow quality',e)}
@@ -852,8 +856,8 @@ function frame(now){
  if(!hold){let rk=0;for(let i=0;i<4;i++){const w=wheels[i].position;if(!(fc%6)){wsf[i]=surf(w.x,w.z);applySurf(i,wsf[i])}rk+=SURF[wsf[i]||'asphalt'].roll}rollK=rk/4;
   for(let i=0;i<4;i++){const sf=wsf[i]||'asphalt',S0=SURF[sf],fx=wfx[i];let hc2=false,om=0;try{const w=con.GetWheel(i);hc2=w.HasContact();om=w.GetAngularVelocity()}catch(e2){}
    const w=wheels[i].position,sl=Math.max(T.slip,Math.abs(om*vC.r-vf)/(Math.abs(vf)+3));fx.em.copyFromFloats(w.x,w.y-vC.r+.05,w.z);
-   const key=sf;if(fx.col!==key){fx.col=key;const c=S0.fx?new BABYLON.Color4(S0.fx[0],S0.fx[1],S0.fx[2],.55):new BABYLON.Color4(.88,.88,.88,.5);fx.ps.color1=fx.ps.color2=c;fx.ps.colorDead=new BABYLON.Color4(c.r,c.g,c.b,0)}
-   const amt=!hc2?0:S0.fx?clamp(spd/14,0,1)*(.3+.7*clamp(sl,0,1)):clamp((sl-.3)/.5,0,1)*clamp(spd/4+T.throttle*.5,0,1);fx.ps.emitRate=amt*55;fx.ps.updateSpeed=.02*(slow?.5:1)}}
+   const key=sf;if(fx.col!==key){fx.col=key;const c=S0.fx?new BABYLON.Color4(S0.fx[0],S0.fx[1],S0.fx[2],.55):new BABYLON.Color4(.88,.88,.88,.5);fx.ps.color1=fx.ps.color2=c;fx.ps.colorDead=new BABYLON.Color4(c.r,c.g,c.b,0);fx.ps.particleTexture=S0.fx?dustTex:smokeTex}
+   const amt=!hc2?0:S0.fx?clamp(spd/14,0,1)*(.3+.7*clamp(sl,0,1)):clamp((sl-.3)/.5,0,1)*clamp(spd/4+T.throttle*.5,0,1);fx.ps.emitRate=amt*55*fxK;fx.ps.updateSpeed=.02*(slow?.5:1)}}
  // brake / reverse lamps
  {const bk=!hold&&(IN.brk>.1||IN.hand>0),rv=curG<0,ls=(bk?'b':'n')+(rv?'r':'');if(lampT&&ls!==lampState){lampState=ls;lampT.emissiveColor=bk?C3(1,.1,.06):rv?C3(.75,.7,.6):C3(.28,.03,.02)}}
  syncDyn();AU.up(T,hold);
