@@ -6,7 +6,7 @@
 <style>
 :root{--bg:#101214;--pn:#17191cee;--ln:#33373c;--ink:#f1f1f1;--dim:#9aa0a6;--or:#ff6a1a;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:inherit}html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.35 Overpass,system-ui,sans-serif;overflow:hidden;user-select:none}
-#c{position:fixed;inset:0;width:100%;height:100%;outline:0;display:block}[hidden]{display:none!important}[data-img]{background-size:cover;background-position:center}body.live .bg[data-img]{background-image:none!important}.tl:before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 50%,#000b);pointer-events:none}.pv{height:150px;background:#0004;margin-bottom:8px}button{font:inherit;color:inherit}
+#c{position:fixed;inset:0;width:100%;height:100%;outline:0;display:block}[hidden]{display:none!important}[data-img]{background-size:cover;background-position:center}body.live .bg[data-img]{background-image:none!important}.tl:before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 50%,#000b);pointer-events:none}.pv{aspect-ratio:16/9;width:100%;background:#0004;margin-bottom:8px}button{font:inherit;color:inherit}
 .scr{position:fixed;inset:0;display:flex}.sl{display:inline-block;width:10px;height:1.1em;background:var(--or);transform:skewX(-20deg);margin:0 9px -.2em}
 .bg{position:fixed;inset:0;background:radial-gradient(ellipse 70% 40% at 75% 100%,#5b4c40 0,transparent 70%),radial-gradient(ellipse 60% 30% at 20% 100%,#6d5d4d 0,transparent 70%),linear-gradient(#5d86b3 0,#9db8d0 48%,#b09a82 74%,#5b4a3b 100%)}
 #cfg .bg{filter:blur(6px) brightness(.5)}
@@ -14,18 +14,18 @@
 .logo{position:relative;background:#fff;color:#1b1b1b;font:italic 800 clamp(26px,4vw,42px)/1 Overpass,sans-serif;padding:8px 44px}.logo em{font-style:italic;color:var(--or)}
 .logo:before,.logo:after{content:"";position:absolute;top:0;bottom:0;width:24px;background:var(--or)}.logo:before{left:-30px;transform:skewX(-20deg)}.logo:after{right:-30px;transform:skewX(-20deg)}
 .mg{position:relative;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;width:min(880px,94vw)}
-.tl{position:relative;border:0;text-align:left;padding:0;cursor:pointer;color:#fff;min-height:clamp(64px,9vw,104px);background:linear-gradient(160deg,var(--a,#3a4350),var(--b,#1d2128))}
+.tl{position:relative;border:0;text-align:left;padding:0;cursor:pointer;color:#fff;aspect-ratio:16/9;min-height:0;background:linear-gradient(160deg,var(--a,#3a4350),var(--b,#1d2128))}
 .tl span{position:absolute;left:12px;bottom:8px;font:italic 700 16px Overpass,sans-serif;text-shadow:0 1px 3px #000}
 .tl:hover,.tl:focus-visible,.tl.on{outline:0;box-shadow:inset 0 0 0 2px var(--or)}
 .tl.lk{filter:saturate(.3) brightness(.75);cursor:default}.tl.lk:hover{box-shadow:none}.tl.lk:after{content:"Soon";position:absolute;top:6px;right:6px;font-size:11px;background:#0009;padding:1px 6px}
 .tl.nw:after{content:"New";position:absolute;top:5px;right:7px;font:700 11px Overpass,system-ui,sans-serif;color:#6aa7ff}
-.side{display:flex;flex-direction:column;gap:4px;justify-content:flex-end}.bt{background:#5d6166d9;border:0;padding:10px 12px;text-align:center;cursor:pointer}.bt:hover{background:#7a7f85}.bt.rd{background:#c4513a}.bt.rd:hover{background:#dd6248}
+.side{display:flex;flex-direction:column;gap:4px;justify-content:flex-end}.bt{flex:1;background:#5d6166d9;border:0;padding:10px 12px;text-align:center;cursor:pointer}.bt:hover{background:#7a7f85}.bt.rd{background:#c4513a}.bt.rd:hover{background:#dd6248}
 #foot{position:relative;color:#fffb;font-size:12px;text-shadow:0 1px 2px #000;text-align:center;padding:0 10px}
 #cfg{flex-direction:column;z-index:3;padding:8px 3vw 36px}.crumb{position:relative;display:flex;gap:9px;align-items:center;font-size:13px;color:#ddd;height:34px}.crumb button{background:#000a;border:1px solid var(--ln);padding:3px 14px;cursor:pointer}
 .cm{position:relative;flex:1;min-height:0;display:flex;gap:6px;margin:6px 0 8px}.pn{background:var(--pn);padding:8px 10px;overflow:auto}.pn.m{flex:1}.pn.s{width:min(300px,36vw)}
 .pn h2{margin:0 0 6px;font:italic 800 20px Overpass,system-ui,sans-serif;display:flex;align-items:center}.pn h2:before,.pn h3:before{content:"";width:6px;height:1em;background:var(--or);transform:skewX(-20deg);margin-right:9px}
 .pn h3{margin:12px 0 5px;font:700 13px Overpass,system-ui,sans-serif;display:flex;align-items:center}.pn h3:before{width:4px;margin-right:7px}.dm{color:#c7c9cc;font-size:13px;margin:6px 0 10px}
-.tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:4px}.tg .tl{min-height:76px}.tg .tl span{font-size:12px;bottom:5px;left:7px}
+.tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px}.tg .tl{min-height:0}.tg .tl span{font-size:12px;bottom:5px;left:7px}
 .stp{position:relative;display:flex;align-items:stretch;background:#090a0cf2;height:56px;margin:0 -3vw;padding-left:3vw}
 .sb{background:none;border:0;border-bottom:4px solid transparent;padding:0 22px;cursor:pointer;color:var(--dim);font-weight:600}.sb.on{color:#fff;border-color:var(--or);background:#ffffff10}
 .go{margin-left:auto;background:var(--or);border:0;padding:0 7vw 0 56px;cursor:pointer;font:italic 800 26px Overpass,system-ui,sans-serif;clip-path:polygon(24px 0,100% 0,100% 100%,0 100%)}.go:hover{background:#ff8444}
@@ -75,10 +75,10 @@ body.live .bg{background:linear-gradient(90deg,#000a,#0003 60%,#0000)}body.live 
 <div id="mmw"><div id="mmi"><canvas id="mmc" width="240" height="240"></canvas></div><i class="car"></i></div><div id="mml">West Coast, USA</div>
 <div id="gauge"><svg viewBox="0 0 200 200"><path class="tr" pathLength="100" d="M40.6 159.4A84 84 0 1 1 159.4 159.4"/><path id="rp" class="fl" pathLength="100" stroke-dasharray="0 100" d="M40.6 159.4A84 84 0 1 1 159.4 159.4"/><g id="ticks"></g></svg><span id="rpmu">x1000 RPM</span><b id="spd">0</b><span id="unit">mph</span><div id="gear">N</div><div id="aux"></div></div></div>
 <nav id="menu" class="scr"><div class="bg" data-img="menu-background"></div><div class="logo">WebNG<em>.drive</em></div>
-<div class="mg"><button class="tl nw" style="grid-column:span 5;--a:#8a5530;--b:#1c1410;min-height:clamp(90px,13vw,150px)" data-a="fr" data-img="tile-freeroam"><span>Freeroam</span></button>
-<button class="tl lk" style="grid-column:span 4" data-a="soon" data-img="tile-quickstart"><span>Quick-Start Experiences</span></button><button class="tl lk" style="grid-column:span 3" data-a="soon" data-img="tile-splitscreen"><span>Split-Screen</span></button>
-<button class="tl lk" style="grid-column:span 2" data-a="soon" data-img="tile-career"><span>Career</span></button><button class="tl lk" style="grid-column:span 2" data-a="soon" data-img="tile-gameplay"><span>Gameplay Selector</span></button><button class="tl lk" style="grid-column:span 2" data-a="soon" data-img="tile-rally"><span>Rally</span></button><button class="tl lk" style="grid-column:span 2" data-a="soon" data-img="tile-more"><span>More...</span></button>
-<div class="side" style="grid-column:span 4"><button class="bt" data-a="opts">Options</button><button class="bt" data-a="soon">Credits</button><button class="bt rd" data-a="quit">Quit</button></div></div><div id="foot"></div></nav>
+<div class="mg"><button class="tl nw" style="grid-column:span 4;--a:#8a5530;--b:#1c1410" data-a="fr" data-img="tile-freeroam"><span>Freeroam</span></button>
+<button class="tl lk" style="grid-column:span 4" data-a="soon" data-img="tile-quickstart"><span>Quick-Start Experiences</span></button><button class="tl lk" style="grid-column:span 4" data-a="soon" data-img="tile-splitscreen"><span>Split-Screen</span></button>
+<button class="tl lk" style="grid-column:span 3" data-a="soon" data-img="tile-career"><span>Career</span></button><button class="tl lk" style="grid-column:span 3" data-a="soon" data-img="tile-gameplay"><span>Gameplay Selector</span></button><button class="tl lk" style="grid-column:span 3" data-a="soon" data-img="tile-rally"><span>Rally</span></button><button class="tl lk" style="grid-column:span 3" data-a="soon" data-img="tile-more"><span>More...</span></button>
+<div class="side" style="grid-column:1/-1;flex-direction:row"><button class="bt" data-a="opts">Options</button><button class="bt" data-a="soon">Credits</button><button class="bt rd" data-a="quit">Quit</button></div></div><div id="foot"></div></nav>
 <div id="cfg" class="scr" hidden><div class="bg" data-img="menu-background"></div><div class="crumb"><button data-a="cfgback">&lsaquo; Back</button><span>Menu</span>&rsaquo;<span>Freeroam Configurator</span>&rsaquo;<b id="crumb">Location</b></div>
 <div class="cm"><div class="pn m" id="cpane"></div><div class="pn s" id="cside"></div></div><div class="stp" id="stp"></div></div>
 <div id="esc" class="scr" hidden><h2>Paused</h2><button class="item" data-a="resume">Resume</button><button class="item" data-a="reset">Reset and repair vehicle</button><button class="item" data-a="upright">Upright recover (keep damage)</button><button class="item" data-a="reload">Reload map</button><button class="item" data-a="opts">Options</button><button class="item" data-a="home">Main menu</button><button class="item" data-a="quit">Exit game</button></div>
@@ -127,8 +127,28 @@ function musicTick(){const want=!inGame&&!A()?.paused,tv=want?(A()?.volume?.gain
  if(want&&MUS.paused&&armedM)MUS.play().catch(()=>{});else if(!want&&MUS.volume<.003&&!MUS.paused)MUS.pause()}
 setInterval(musicTick,33);
 // engine data: replace these tables with measured numbers any time. The sound worklet reads the same torque table.
-const ENGINE={idle:850,redline:5600,stall:300,startRpm:240,inertia:.32,damping:.3,
- tq:[[0,.35],[400,.5],[900,.72],[1500,.9],[2500,1],[3500,.97],[4500,.85],[5600,.66]]};   // rpm, torque relative to the setup's peak torque
+const ENGINE={
+ name:'Gavril D-Series 4.5L OHV V8',
+ // ---- block (displacement_L scales the combustion pulse level; the rest is reference data for you to fill in) ----
+ cylinders:8,layout:'V8, 90 degree, cross-plane crank',displacement_L:4.5,bore_mm:95.25,stroke_mm:79,compression:9.2,
+ // ---- crank and firing: sound timing. bankOf[cylinder-1] = exhaust bank (0 left, 1 right). fireAngles = crank degrees (0-720) of each firing event; null = evenly spaced
+ firingOrder:[1,8,4,3,6,5,7,2],bankOf:[0,1,0,1,0,1,0,1],fireAngles:null,
+ // ---- running physics (used by the Jolt drivetrain) ----
+ idle:850,redline:5600,stall:300,startRpm:240,inertia:.32,damping:.3,torqueScale:1,   // inertia kg m2, damping 1/s, torqueScale multiplies every setup's peak torque
+ tq:[[0,.35],[400,.5],[900,.72],[1500,.9],[2500,1],[3500,.97],[4500,.85],[5600,.66]],   // rpm, torque relative to the setup's peak torque (replace with the dyno curve)
+ // ---- sound: exhaust, intake and mechanical noise (all read by assets/engine-worklet.js) ----
+ sound:{
+  idleLope:.25,                       // random cylinder-to-cylinder variation at idle
+  pulse:{gain:1.6,tau:.028,noise:.3}, // combustion pulse level, pulse width factor, noisiness
+  pipes:[{len:2.1,loss:.3,fb:.8},{len:2.45,loss:.3,fb:.8}],   // one per bank: pipe length from valve to tailpipe in metres (sets the pitch/resonance), wall loss 0-1 (higher = duller), end reflection
+  crossover:0,stereo:.2,              // H-pipe style bank mixing 0-1, left/right spread
+  muffler:{lpHz:1300,lpQ:.6,resHz:110,resQ:2.5,resGain:.6},hpHz:28,   // muffler low-pass, drone resonance, low cut
+  intake:{gain:2.2,bpHz:520,q:.9},valve:{gain:3,hpHz:2500},thump:{gain:2.2,lpHz:95},   // intake roar, valvetrain tick, combustion thump
+  cabin:{lpHz:1400,body:.9,thump:1.2},rasp:.5,master:.6}   // inside-the-cab filter, how much exhaust damage adds rasp, overall level
+};
+function engineCfg(){const e=ENGINE;return{cylinders:e.cylinders,firingOrder:e.firingOrder,bankOf:e.bankOf,fireAngles:e.fireAngles,dispScale:e.displacement_L/4.5,...e.sound}}
+function applyEngine(){try{AU.en?.port.postMessage({tq:ENGINE.tq,cfg:engineCfg()})}catch(e){}rebuildVehicle()}   // after editing ENGINE in the console: window.applyEngine()
+window.ENGINE=ENGINE;window.applyEngine=()=>applyEngine();
 const LI=['<path d="M3 17c3-4 5 3 9-1s6 2 9-2M12 4v8m-3-3 3 3 3-3"/>','<path d="M2 19 9 7l4 7 3-4 6 9z"/>','<path d="M12 3 6 12h4l-4 6h12l-4-6h4zM12 18v3"/>','<path d="M5 5h14v14H5zM5 12h14M12 5v14"/>','<path d="M9 3 4 21M15 3l5 18M12 6v3m0 3v3"/>','<circle cx="7" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><circle cx="12" cy="17" r="3"/><path d="M9 10l2 5m4-4-2 4"/>'];
 $('lic').innerHTML=LI.map(p=>`<i><svg viewBox="0 0 24 24">${p}</svg></i>`).join('');
 {let t='';for(let i=0;i<=8;i++){const a=(135+i*33.75)*Math.PI/180;t+=`<text class="tk" x="${100+70*Math.cos(a)}" y="${100+70*Math.sin(a)+3}">${i}</text>`}$('ticks').innerHTML=t}
@@ -343,7 +363,7 @@ function buildVehicle(){const c=V(),vs=new J.VehicleConstraintSettings();
   try{w.mSuspensionSpring.mFrequency=c.f;w.mSuspensionSpring.mDamping=c.d}catch(e){}
   setFric(w,c.mu,i>=2);if(wBroke[i]){w.mRadius=.05;w.mWidth=.02;w.mSuspensionMinLength=.02;w.mSuspensionMaxLength=.03}vs.mWheels.push_back(w)});
  try{[[0,1,c.arbF],[2,3,c.arbR]].forEach(([l,r,k])=>{const a=new J.VehicleAntiRollBar();a.mLeftWheel=l;a.mRightWheel=r;a.mStiffness=k;vs.mAntiRollBars.push_back(a)})}catch(e){console.warn('anti-roll bars unavailable',e)}
- const cs=new J.WheeledVehicleControllerSettings();cs.mEngine.mMaxTorque=c.tq;cs.mEngine.mMinRPM=0;cs.mEngine.mMaxRPM=ENGINE.redline;try{cs.mEngine.mInertia=ENGINE.inertia;cs.mEngine.mAngularDamping=ENGINE.damping}catch(e){console.warn('engine inertia unavailable',e)}curve(cs.mEngine.mNormalizedTorque,ENGINE.tq.map(([r,t])=>[r/ENGINE.redline,t]).filter(p=>p[0]<=1),1);
+ const cs=new J.WheeledVehicleControllerSettings();cs.mEngine.mMaxTorque=c.tq*ENGINE.torqueScale;cs.mEngine.mMinRPM=0;cs.mEngine.mMaxRPM=ENGINE.redline;try{cs.mEngine.mInertia=ENGINE.inertia;cs.mEngine.mAngularDamping=ENGINE.damping}catch(e){console.warn('engine inertia unavailable',e)}curve(cs.mEngine.mNormalizedTorque,ENGINE.tq.map(([r,t])=>[r/ENGINE.redline,t]).filter(p=>p[0]<=1),1);
  cs.mTransmission.mMode=ARCADE?J.ETransmissionMode_Auto:J.ETransmissionMode_Manual;cs.mDifferentials.clear();
  const dif=(l,r,tr,lk)=>{const d=new J.VehicleDifferentialSettings();d.mLeftWheel=l;d.mRightWheel=r;d.mDifferentialRatio=3.7;d.mEngineTorqueRatio=tr;d.mLimitedSlipRatio=lk?1.02:1.4;return d};
  if(DRV.awd){cs.mDifferentials.push_back(dif(0,1,.45,DRV.lock>=2));cs.mDifferentials.push_back(dif(2,3,.55,DRV.lock>=1));try{cs.mDifferentialLimitedSlipRatio=DRV.lock>=2?1.02:1.4}catch(e){}}
@@ -610,7 +630,7 @@ const AU={ctx:null,imp:0,last:0,
   const nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.nb=nb;
   const loop=()=>{const s=c.createBufferSource();s.buffer=nb;s.loop=true;s.start();return s},bp=(f,q)=>{const b=c.createBiquadFilter();b.type='bandpass';b.frequency.value=f;b.Q.value=q;return b};
   this.sg=c.createGain();this.sg.gain.value=0;this.b1=bp(920,11);this.b2=bp(1780,14);const sn=loop();sn.connect(this.b1);sn.connect(this.b2);this.b1.connect(this.sg);this.b2.connect(this.sg);this.sg.connect(this.m);
-  this.cg=c.createGain();this.cg.gain.value=0;const cn=loop();cn.connect(bp(1150,2)).connect(this.cg);this.cg.connect(this.m);this.ready=c.audioWorklet.addModule('assets/engine-worklet.js').then(()=>{this.en=new AudioWorkletNode(c,'v8-engine',{outputChannelCount:[2]});this.en.connect(this.m);this.en.port.postMessage({tq:ENGINE.tq})}).catch(e=>console.warn('engine worklet failed',e));},
+  this.cg=c.createGain();this.cg.gain.value=0;const cn=loop();cn.connect(bp(1150,2)).connect(this.cg);this.cg.connect(this.m);this.ready=c.audioWorklet.addModule('assets/engine-worklet.js').then(()=>{this.en=new AudioWorkletNode(c,'v8-engine',{outputChannelCount:[2]});this.en.connect(this.m);this.en.port.postMessage({tq:ENGINE.tq,cfg:engineCfg()})}).catch(e=>console.warn('engine worklet failed',e));},
  engInit(){const c=this.ctx,mk=(t,f)=>{const x=c.createOscillator();x.type=t;x.frequency.value=f;x.start();return x},bf=(t,f,q)=>{const b=c.createBiquadFilter();b.type=t;b.frequency.value=f;b.Q.value=q;return b},
  shp=n=>{const w=c.createWaveShaper(),cv=new Float32Array(512);for(let i=0;i<512;i++){const x=i/255.5-1;cv[i]=Math.pow(Math.max(0,(x-.55)/.45),n)*2-.5}w.curve=cv;return w};
  this.pa=mk('sawtooth',50);this.pb=mk('sawtooth',50.2);this.sb=mk('sine',25);this.jit=mk('sine',6.5);this.jg=c.createGain();this.jg.gain.value=0;this.jit.connect(this.jg);this.jg.connect(this.pa.frequency);this.jg.connect(this.pb.frequency);
