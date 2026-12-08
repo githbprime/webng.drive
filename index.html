@@ -118,14 +118,20 @@ const nm=A()?.username;const PLATES=['ABC-123','XXX-000','ZZZ-999','QQQ-111'];
 const plate=(nm&&nm!=='N/A')?nm.toUpperCase().slice(0,8):PLATES[Math.floor(Math.random()*PLATES.length)];
 $('plate').textContent=plate;
 // ---- front end: menus, configurator and options run before anything heavy loads ----
-let wait=null,feActive=true,gameReady=false,inGame=false,feDone;
-const show=(id,v)=>$(id).hidden=!v,ACT={},gfxSafe=()=>{if(gameReady)gfx();else save()};
+let wait=null,feActive=true,gameReady=false,inGame=false,feDone,physCap=999;
+const show=(id,v)=>$(id).hidden=!v,ACT={},gfxSafe=()=>{if(gameReady)gfx();else save()},gfxLater=()=>{clearTimeout(gfxLater.t);gfxLater.t=setTimeout(gfxSafe,200)};
 const MUS=new Audio(MUSIC_URL);MUS.loop=true;MUS.volume=0;let armedM=false;
 addEventListener('pointerdown',()=>armedM=true,{once:true});addEventListener('keydown',()=>armedM=true,{once:true});
-function musicTick(){const want=!inGame&&!A()?.paused,tv=want?(A()?.volume?.gain??1)*(S.mvol??55)/100:0;
+function musicTick(){const want=!inGame&&!A()?.paused&&!A()?.overlayOpen,tv=want?(A()?.volume?.gain??1)*(S.mvol??55)/100:0;
  MUS.volume=clamp(MUS.volume+clamp(tv-MUS.volume,-.015,.015),0,1);
  if(want&&MUS.paused&&armedM)MUS.play().catch(()=>{});else if(!want&&MUS.volume<.003&&!MUS.paused)MUS.pause()}
 setInterval(musicTick,33);
+function musicNow(){const want=!inGame&&!A()?.paused&&!A()?.overlayOpen,tv=want?(A()?.volume?.gain??1)*(S.mvol??55)/100:0;MUS.volume=clamp(tv,0,1);if(want){if(MUS.paused&&armedM)MUS.play().catch(()=>{})}else MUS.pause()}
+window.addEventListener('message',e=>{const t=e.data?.type;
+ if(t==='ARBITER_PAUSE'){MUS.pause();try{AU.ctx.suspend()}catch(x){}}
+ else if(t==='ARBITER_RESUME'){musicNow();try{if(inGame)AU.ctx.resume()}catch(x){}}
+ else if(t==='ARBITER_VOLUME')musicNow()});
+A()?.on?.('volume',musicNow);A()?.on?.('overlay',musicNow);addEventListener('pagehide',()=>MUS.pause());
 // engine data: replace these tables with measured numbers any time. The sound worklet reads the same torque table.
 const ENGINE={
  name:'Gavril D-Series 4.5L OHV V8',
@@ -197,7 +203,7 @@ async function loadJolt(){let err;for(let t=0;t<2;t++)for(const u of JURLS){try{
 let J;try{J=await loadJolt()}catch(e){prog(0,'Physics engine failed to load ('+(e&&e.message||e)+'). Check the console for details.');console.error(e);return}
 prog(30,'Building the world');
 let canvas=$('c'),engine=null,gpuMode='WebGL';
-if(S.renderer==='webgpu'&&navigator.gpu&&BABYLON.WebGPUEngine){try{if(await navigator.gpu.requestAdapter()){const we=new BABYLON.WebGPUEngine(canvas,{antialias:true,powerPreference:'high-performance'});await we.initAsync();engine=we;gpuMode='WebGPU'}}
+if(S.renderer==='webgpu'&&navigator.gpu&&BABYLON.WebGPUEngine){try{if(await navigator.gpu.requestAdapter()){const we=new BABYLON.WebGPUEngine(canvas,{antialias:true,powerPreference:'high-performance'});await we.initAsync(undefined,await(async()=>{try{const r=await fetch('assets/vendor/twgsl.js',{method:'HEAD'});if(r.ok)return{jsPath:'assets/vendor/twgsl.js',wasmPath:'assets/vendor/twgsl.wasm'}}catch(e){}})());engine=we;gpuMode='WebGPU'}}
  catch(e){console.warn('WebGPU failed, using WebGL',e);const n=document.createElement('canvas');n.id='c';n.tabIndex=0;canvas.replaceWith(n);canvas=n}}
 if(!engine)engine=new BABYLON.Engine(canvas,true,{powerPreference:'high-performance'});
 const scene=new BABYLON.Scene(engine);scene.useRightHandedSystem=true;
@@ -209,7 +215,7 @@ const sg=new BABYLON.ShadowGenerator(1024,dl);sg.useBlurExponentialShadowMap=tru
 const cam=new BABYLON.FreeCamera('cam',new BABYLON.Vector3(0,20,-20),scene);cam.minZ=.2;cam.maxZ=2500;cam.inputs.clear();
 const SUNV=new BABYLON.Vector3(40,80,30).normalize(),SUN0=SUNV.clone();
 BABYLON.Effect.ShadersStore.skyVertexShader=`attribute vec3 position;uniform mat4 worldViewProjection;varying vec3 vD;void main(){vD=position;gl_Position=worldViewProjection*vec4(position,1.);}`;
-BABYLON.Effect.ShadersStore.skyFragmentShader=`precision highp float;varying vec3 vD;uniform vec3 sunDir;uniform float time,oct;
+BABYLON.Effect.ShadersStore.skyFragmentShader=`precision highp float;varying vec3 vD;uniform vec3 sunDir;uniform float time;uniform float oct;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
 float fb(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){if(float(i)>=oct)break;v+=a*n(p);p=p*2.03+17.;a*=.5;}return v;}
@@ -222,7 +228,7 @@ c=mix(c,cc,cov*smoothstep(.02,.25,d.y));}
 gl_FragColor=vec4(c,1.);}`;
 const skyM=new BABYLON.ShaderMaterial('sky',scene,'sky',{attributes:['position'],uniforms:['worldViewProjection','sunDir','time','oct']});
 skyM.backFaceCulling=false;skyM.disableDepthWrite=true;skyM.setVector3('sunDir',SUNV);skyM.setFloat('time',0);skyM.setFloat('oct',0);
-const skyD=BABYLON.MeshBuilder.CreateSphere('sky',{diameter:4000,segments:16},scene);skyD.material=skyM;skyD.infiniteDistance=true;skyD.isPickable=false;skyD.applyFog=false;
+const skyD=BABYLON.MeshBuilder.CreateSphere('sky',{diameter:4000,segments:16},scene);skyD.material=(gpuMode==='WebGPU')?(()=>{const dt=new BABYLON.DynamicTexture('skyg',{width:4,height:256},scene),c=dt.getContext(),g=c.createLinearGradient(0,0,0,256);g.addColorStop(0,'#3373d9');g.addColorStop(.5,'#94bfeb');g.addColorStop(1,'#b8cde0');c.fillStyle=g;c.fillRect(0,0,4,256);dt.update();const m=new BABYLON.StandardMaterial('skyw',scene);m.disableLighting=true;m.disableDepthWrite=true;m.emissiveTexture=dt;m.diffuseColor=new BABYLON.Color3(0,0,0);m.specularColor=new BABYLON.Color3(0,0,0);m.backFaceCulling=false;return m})():skyM;skyD.infiniteDistance=true;skyD.isPickable=false;skyD.applyFog=false;
 const sunM=BABYLON.MeshBuilder.CreateSphere('sun',{diameter:120,segments:8},scene),sunMat=new BABYLON.StandardMaterial('sunm',scene);sunMat.emissiveColor=new BABYLON.Color3(1,.95,.8);sunMat.disableLighting=true;sunM.material=sunMat;sunM.applyFog=false;sunM.isPickable=false;
 let pipe=null,vls=null;
 const mat=(c,s=0)=>{const m=new BABYLON.StandardMaterial('m',scene);m.diffuseColor=c;m.specularColor=new BABYLON.Color3(s,s,s);m.backFaceCulling=false;m.twoSidedLighting=true;return m};
@@ -665,7 +671,7 @@ let camOY=0,camOP=0,camZ=1;let state='boot';const K={};let ign=true,gHold=0,clut
 const T={on:1,rpm:900,maxRpm:5600,throttle:0,speed:0,slip:0,scrape:0},IN={steer:0,thr:0,brk:0,hand:0,analog:false};
 const down=a=>K[S.keys[a]]||K[ALT[a]];
 function toast(t){A()?.toast?.(t.slice(0,140));const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
-function go(s){state=s;inGame=s==='play'||s==='pause'||s==='radial'||s==='gallery';show('esc',s==='pause');show('rad',s==='radial');show('hud',inGame&&s!=='gallery');if(s==='menu'){feActive=true;show('menu',true);show('cfg',false);show('opts',false);show('sbar',true);document.body.classList.add('live')}}
+function go(s){state=s;inGame=s==='play'||s==='pause'||s==='radial'||s==='gallery';show('esc',s==='pause');show('rad',s==='radial');show('hud',inGame&&s!=='gallery');if(s==='menu'){feActive=true;show('menu',true);show('cfg',false);show('opts',false);show('sbar',true);document.body.classList.remove('live');try{AU.ctx.suspend()}catch(e){}}}
 let drvTxt='';function hudDrv(){const t=`<b>${V().n}</b> · ${DRV.awd?'4WD':'2WD'} · diff ${['open','rear locked','all locked'][DRV.lock]}${slow?' · <b>slow-mo</b>':''}`;if(t!==drvTxt){drvTxt=t;$('drv').innerHTML=t}}
 function resetTruck(){const q=body.GetRotation(),x=q.GetX(),y=q.GetY(),z=q.GetZ(),w=q.GetW(),yaw=Math.atan2(2*(x*z+w*y),1-2*(x*x+y*y)),p=body.GetPosition();
  RP.Set(p.GetX(),Math.max(p.GetY(),H(p.GetX(),p.GetZ()))+1.8,p.GetZ());RQ.Set(0,Math.sin(yaw/2),0,Math.cos(yaw/2));bi.SetPosition(body.GetID(),RP,J.EActivation_Activate);bi.SetRotation(body.GetID(),RQ,J.EActivation_Activate);bi.SetLinearVelocity(body.GetID(),ZV);bi.SetAngularVelocity(body.GetID(),ZV);repair()}
@@ -681,7 +687,7 @@ function toggleSlow(){slow=!slow;hudDrv();toast(slow?'Slow motion 0.25x':'Normal
 function wheelScale(){wheels.forEach(w=>w.scaling.setAll(V().r/.385))}
 function applyVeh(id,keep){S.veh=id;if(!keep)delete S.cfg;DRV.awd=S.cfg?.awd??V().awd;DRV.lock=S.cfg?.lock??V().lock;rebuildVehicle();wheelScale();repair();if(!galLive)save();hudDrv();if(!galLive)toast(V().n+' setup')}
 function nextSetup(){applyVeh(VEHS[(VEHS.indexOf(S.veh)+1)%VEHS.length])}
-const act={gallery(){galOpen()},galprev(){galShow(-1)},galnext(){galShow(1)},galclose(){galClose()},galdl(){galDl()},begin(){save();feActive=false;['menu','cfg','opts','sbar'].forEach(i=>show(i,false));applyVeh(S.veh,true);act.play()},play(){resetWorld();go('play');toast(`Welcome to the coast, ${plate}. Neutral: X for drive, Z for reverse`);canvas.focus()},resume(){go('play')},reset(){resetTruck();go('play')},upright(){uprightTruck();go('play')},reload(){resetWorld();go('play')},home(){go('menu')},
+const act={gallery(){galOpen()},galprev(){galShow(-1)},galnext(){galShow(1)},galclose(){galClose()},galdl(){galDl()},begin(){save();feActive=false;try{AU.ctx.resume()}catch(e){}['menu','cfg','opts','sbar'].forEach(i=>show(i,false));applyVeh(S.veh,true);act.play()},play(){resetWorld();go('play');toast(`Welcome to the coast, ${plate}. Neutral: X for drive, Z for reverse`);canvas.focus()},resume(){go('play')},reset(){resetTruck();go('play')},upright(){uprightTruck();go('play')},reload(){resetWorld();go('play')},home(){go('menu')},
  opts(){show('opts',true);tab('ctl')},close(){show('opts',false);save()},quit(){save();const a=A();if(a?.quit)a.quit();else if(window.arbiterQuit)window.arbiterQuit();else toast('Exit is available inside Arbiter')}};
 Object.assign(ACT,act);
 
@@ -754,11 +760,11 @@ function tab(t){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle(
  <div class="row"><label>Shadows</label><input id="g4" type="checkbox" ${S.shadows?'checked':''}></div>
  <div class="row"><label>Field of view<small id="g5v">${S.fov}°</small></label><input id="g5" type="range" min="55" max="95" value="${S.fov}"></div>
  <div class="row"><label>Gallery<small>Renders showcase images at top quality so you can download them. Resets your truck</small></label><button class="btn" data-a="gallery">Open</button></div><div class="row"><label>Physics rate<small>Auto follows the quality preset; higher is more stable</small></label><select id="g7">${['auto',240,360,480].map(v=>`<option value="${v}" ${(S.phz||'auto')==v?'selected':''}>${v==='auto'?'Auto':v+' Hz'}</option>`).join('')}</select></div><div class="row"><label>Renderer<small>WebGPU is experimental: no shadows or post effects yet. Applies next launch</small></label><select id="g8"><option value="auto" ${S.renderer!=='webgpu'?'selected':''}>WebGL (stable)</option><option value="webgpu" ${S.renderer==='webgpu'?'selected':''}>WebGPU (experimental)</option></select></div><div class="row"><label>Speed units</label><select id="g6">${['mph','kph'].map(u=>`<option ${S.units===u?'selected':''}>${u}</option>`).join('')}</select></div>`;
-  $('g1').onchange=e=>{S.preset=e.target.value;const q=Q();S.scale=q.scale;S.shadows=q.shadows;gfxSafe();tab('gfx')};
-  $('g2').oninput=e=>{S.scale=+e.target.value;$('g2v').textContent=S.scale+'%';gfxSafe()};$('g3').onchange=e=>{S.fps=+e.target.value};
-  $('g4').onchange=e=>{S.shadows=e.target.checked;gfxSafe()};$('g5').oninput=e=>{S.fov=+e.target.value;$('g5v').textContent=S.fov+'°';gfxSafe()};$('g6').onchange=e=>{S.units=e.target.value;save()};$('g7').onchange=e=>{S.phz=e.target.value;physCap=999;if(gameReady)setPhz();save()};$('g8').onchange=e=>{S.renderer=e.target.value;save();toast('Renderer applies next launch')}}}
+  $('g1').onchange=e=>{S.preset=e.target.value;const q=Q();S.scale=q.scale;S.shadows=q.shadows;gfxLater();tab('gfx')};
+  $('g2').oninput=e=>{S.scale=+e.target.value;$('g2v').textContent=S.scale+'%';gfxLater()};$('g3').onchange=e=>{S.fps=+e.target.value};
+  $('g4').onchange=e=>{S.shadows=e.target.checked;gfxLater()};$('g5').oninput=e=>{S.fov=+e.target.value;$('g5v').textContent=S.fov+'°';gfxLater()};$('g6').onchange=e=>{S.units=e.target.value;save()};$('g7').onchange=e=>{S.phz=e.target.value;physCap=999;if(gameReady)setPhz();save()};$('g8').onchange=e=>{S.renderer=e.target.value;save();toast('Renderer applies next launch')}}}
 let ssao=null,probe=null,lastProbe=0,fxK=1;
-function gfx(fq){const q=Object.assign({},fq||Q()),gpu=gpuMode==='WebGPU';if(gpu){q.bloom=q.fxaa=q.dof=q.rays=q.ssao=q.probe=q.grain=q.sharp=q.ca=0;q.msaa=1}
+function gfx0(fq){const q=Object.assign({},fq||Q()),gpu=gpuMode==='WebGPU';if(gpu){q.bloom=q.fxaa=q.dof=q.rays=q.ssao=q.probe=q.grain=q.sharp=q.ca=0;q.msaa=1}
  fxK=q.fx||1;engine.setHardwareScalingLevel(fq?1:100/S.scale);dl.shadowEnabled=(fq?true:S.shadows)&&!gpu;cam.fov=S.fov*Math.PI/180;
  tree.thinInstanceCount=Math.min(tc,q.trees);blade.thinInstanceCount=Math.min(grassN,q.grass||0);skyM.setFloat('oct',q.clouds||0);
  sg.usePercentageCloserFiltering=!!q.pcf;sg.useBlurExponentialShadowMap=!q.pcf;
@@ -772,7 +778,7 @@ function gfx(fq){const q=Object.assign({},fq||Q()),gpu=gpuMode==='WebGPU';if(gpu
    pipe.chromaticAberrationEnabled=!!q.ca;if(q.ca)pipe.chromaticAberration.aberrationAmount=6;
    pipe.imageProcessingEnabled=true;pipe.imageProcessing.contrast=1.12;pipe.imageProcessing.exposure=1.05;
    pipe.imageProcessing.vignetteEnabled=!!q.sharp;if(q.sharp){pipe.imageProcessing.vignetteWeight=1.4;pipe.imageProcessing.vignetteStretch=.4}}
-  else if(pipe){pipe.dispose();pipe=null}
+  else if(pipe){pipe.bloomEnabled=pipe.fxaaEnabled=pipe.depthOfFieldEnabled=pipe.grainEnabled=pipe.sharpenEnabled=pipe.chromaticAberrationEnabled=false;pipe.imageProcessingEnabled=false;pipe.samples=1}
   if(q.rays&&!vls){vls=new BABYLON.VolumetricLightScatteringPostProcess('vls',1,cam,sunM,40,BABYLON.Texture.BILINEAR_SAMPLINGMODE,engine,false);vls.exposure=.18;vls.decay=.96;vls.weight=.4}
   else if(!q.rays&&vls){vls.dispose(cam);vls=null}
   if(q.ssao&&!ssao){ssao=new BABYLON.SSAO2RenderingPipeline('ssao',scene,{ssaoRatio:.5,blurRatio:1},[cam]);ssao.radius=2.2;ssao.totalStrength=1.1;ssao.expensiveBlur=true;ssao.samples=16;ssao.maxZ=120}
@@ -781,6 +787,7 @@ function gfx(fq){const q=Object.assign({},fq||Q()),gpu=gpuMode==='WebGPU';if(gpu
   else if(!q.probe&&probe){for(const m of Object.values(G.__mats))m.reflectionTexture=null;probe.dispose();probe=null}
  }catch(e){console.warn('post effects unavailable',e)}
  setPhz();if(!fq)save()}
+function gfx(fq){try{gfx0(fq)}catch(e){console.error('graphics change failed',e);toast('Graphics change failed: '+String(e&&e.message||e).slice(0,60))}}
 addEventListener('keydown',e=>{
  if(wait){e.preventDefault();if(e.code!=='Escape'){S.keys[wait]=e.code;save()}wait=null;tab('ctl');return}
  if(state==='gallery'){e.preventDefault();if(e.code==='Escape')galClose();if(e.code==='ArrowRight')galShow(1);if(e.code==='ArrowLeft')galShow(-1);return}
@@ -808,7 +815,7 @@ function readInput(){IN.steer=(down('right')?1:0)-(down('left')?1:0);IN.thr=down
  if(pr(9)){if(state==='play')go('pause');else if(state==='pause')go('play')}
  gpPrev=g.buttons.map(b=>b.pressed)}
 // ---- simulation: 240 Hz ----
-let FD=1/240,MAXS=8,physCap=999;const rotv=(q,x,y,z)=>{const ux=q.y*z-q.z*y,uy=q.z*x-q.x*z,uz=q.x*y-q.y*x;return[x+2*(q.w*ux+q.y*uz-q.z*uy),y+2*(q.w*uy+q.z*ux-q.x*uz),z+2*(q.w*uz+q.x*uy-q.y*ux)]};
+let FD=1/240,MAXS=8;const rotv=(q,x,y,z)=>{const ux=q.y*z-q.z*y,uy=q.z*x-q.x*z,uz=q.x*y-q.y*x;return[x+2*(q.w*ux+q.y*uz-q.z*uy),y+2*(q.w*uy+q.z*ux-q.x*uz),z+2*(q.w*uz+q.x*uy-q.y*ux)]};
 const bq=new BABYLON.Quaternion();let spd=0,vf=0,stepN=0,wrC=0,wsp=0;const vyBuf=new Float32Array(32);
 function readBody(){const q=body.GetRotation();bq.set(q.GetX(),q.GetY(),q.GetZ(),q.GetW())}
 function wheelRpm(){let t=0,n=0;try{for(const i of(DRV.awd?[0,1,2,3]:[2,3])){t+=Math.abs(con.GetWheel(i).GetAngularVelocity());n++}}catch(e){return 0}return t/n*9.549}   // driven wheel speed, rad/s to rpm
@@ -817,7 +824,8 @@ function stepOnce(live){
  let fw=0,br=0,fwE=0;
  if(live){if(ARCADE){if(IN.thr>.1){if(vf<-1)br=1;else fw=IN.thr}if(IN.brk>.1){if(vf>1)br=1;else fw=-IN.brk}}
   else{br=IN.brk;fw=IN.thr>.02?(gearSel<0?-1:1)*IN.thr:0}}
- fwE=fw;if(!ARCADE){const rpm=ctrl.GetEngine().GetCurrentRPM();const run=engineMgmt(rpm,live),idleT=run?clamp(.07+(ENGINE.idle-rpm)*.0014,0,.45):0;fwE=run?(Math.abs(fw)>idleT?fw:(gearSel<0?-idleT:idleT)):0;   // idle governorif(gearSel===1){fg=autoGear(rpm,fw,br,fg)}else fg=1;
+ fwE=fw;if(!ARCADE){const rpm=ctrl.GetEngine().GetCurrentRPM();const run=engineMgmt(rpm,live),idleT=run?clamp(.07+(ENGINE.idle-rpm)*.0014,0,.45):0;fwE=run?(Math.abs(fw)>idleT?fw:(gearSel<0?-idleT:idleT)):0;   // idle governor
+  if(gearSel===1){fg=autoGear(rpm,fw,br,fg)}else fg=1;
   const cmd=gearSel<0?-1:gearSel===0?0:fg;if(cmd!==curG){curG=cmd;shT=.2}shT-=FD;gHold-=FD;if(!(stepN&3))wrC=wheelRpm();const wi=wrC*(curG>0?GR[curG]:2.9)*3.7;let cl=1;   // wi = engine rpm the wheels would impose through gearbox and diff
   if(curG!==0){if(Math.abs(fw)>.02)cl=lerp(.2,1,clamp((wi-900)/1200,0,1));      // launch: clutch slips until the wheels catch up
    else if(wi>1050)cl=.35;                                                          // coasting above idle: engine braking
@@ -891,7 +899,7 @@ function frame(now){
 gfx();prog(97,'Compiling shaders');cam.position.set(SX+3,SY+2,-8);cam.setTarget(new BABYLON.Vector3(SX,SY,0));try{await scene.whenReadyAsync()}catch(e){}
 for(let i=0;i<4;i++){scene.render();await Promise.race([new Promise(r=>requestAnimationFrame(r)),new Promise(r=>setTimeout(r,120))])}
 prog(100,'Ready');await new Promise(r=>setTimeout(r,250));
-engine.runRenderLoop(()=>{const now=performance.now(),cap=S.fps?1000/S.fps:0;if(state==='gallery'&&!galLive)return;if(cap&&now-last<cap-2)return;last=now;try{frame(now)}catch(e){if(!frame.err){frame.err=1;console.error('WebNG frame error:',e);toast('Error: '+String(e&&e.message||e).slice(0,100))}}scene.render()});
+let renderErr=0;engine.runRenderLoop(()=>{const now=performance.now(),cap=S.fps?1000/S.fps:0;if((state==='gallery'&&!galLive)||state==='menu')return;if(cap&&now-last<cap-2)return;last=now;try{frame(now)}catch(e){if(!frame.err){frame.err=1;console.error('WebNG frame error:',e);toast('Error: '+String(e&&e.message||e).slice(0,100))}}try{scene.render();renderErr=0}catch(e){if(++renderErr===3){console.error('Render error',e);toast('Render error: '+String(e&&e.message||e).slice(0,70));if(gpuMode==='WebGPU'){S.renderer='webgl';save()}else{S.preset='Low';S.shadows=false;try{gfx()}catch(e2){}}}}});
 addEventListener('resize',()=>engine.resize());
 gameReady=true;$('load').hidden=true;act.play();
 })();
