@@ -532,7 +532,7 @@ function latStep(dt){if(!latAct)return;const sub=2,h=Math.min(dt,.033)/sub;let m
  latDirty=true;if(mv<.0004*LNN*sub)latAct=false}
 const nai=[0,0,0,0],naw=[0,0,0,0];
 function latAt(p,o){near4(p[0],p[1],p[2],nai,naw);o[0]=o[1]=o[2]=0;for(let t=0;t<4;t++){const k=nai[t]*3;o[0]+=naw[t]*lu[k];o[1]+=naw[t]*lu[k+1];o[2]+=naw[t]*lu[k+2]}}
-function latApply(){for(const P of panels)if(P.on&&P.sn)upd(P);for(const X of skinX)upd(X)for(const X of skinC)if(!X.gone)upd(X);latAt([.36,.8,.02],camD)}
+function latApply(){for(const P of panels)if(P.on&&P.sn)upd(P);for(const X of skinX)upd(X);for(const X of skinC)if(!X.gone)upd(X);latAt([.36,.8,.02],camD)}
 function compPos(c){const d=c.d||ZD,hy=c.hy||0;c.ms.forEach((m,i)=>{const b=c.base[i];m.position.set(b.p.x+d[0],b.p.y+d[1]+hy,b.p.z+d[2])})}
 function latDamage(E){const o=[0,0,0];
  for(const P of panels){if(!P.on||P.name==='cab')continue;latAt(P.c,o);const d=Math.hypot(o[0],o[1],o[2]);if(d>.25){P.crush=Math.max(P.crush,d);P.hitE=Math.max(P.hitE,E*Math.min(1,d/.5))}}
