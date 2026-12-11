@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>WebNG.drive</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Overpass:ital,wght@0,400;0,600;0,700;0,800;1,700;1,800&display=swap" rel="stylesheet">
-<script>if('serviceWorker' in navigator&&isSecureContext&&!/[?&]mode=/.test(location.search)){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{if(!navigator.serviceWorker.controller&&!sessionStorage.getItem('wsw')){sessionStorage.setItem('wsw','1');location.reload()}}).catch(e=>console.warn('service worker',e))}</script>
+<script src="coi-serviceworker.js"></script>
 <style>
 :root{--bg:#101214;--pn:#17191cee;--ln:#33373c;--ink:#f1f1f1;--dim:#9aa0a6;--or:#ff6a1a;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:inherit}html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.35 Overpass,system-ui,sans-serif;overflow:hidden;user-select:none}
@@ -136,7 +136,7 @@ window.addEventListener('message',e=>{const t=e.data?.type;
 if(!MODE){A()?.on?.('volume',musicNow);A()?.on?.('overlay',musicNow)}addEventListener('pagehide',()=>MUS.pause());
 // engine data: replace these tables with measured numbers any time. The sound worklet reads the same torque table.
 const ENGINE={
- name:'Bramford B-150 4.5L OHV V8',
+ name:'Gavril D-Series 4.5L OHV V8',
  // ---- block (displacement_L scales the combustion pulse level; the rest is reference data for you to fill in) ----
  cylinders:8,layout:'V8, 90 degree, cross-plane crank',displacement_L:4.5,bore_mm:95.25,stroke_mm:79,compression:9.2,
  // ---- crank and firing: sound timing. bankOf[cylinder-1] = exhaust bank (0 left, 1 right). fireAngles = crank degrees (0-720) of each firing event; null = evenly spaced
@@ -151,10 +151,10 @@ const ENGINE={
   pipes:[{len:2.1,loss:.3,fb:.8},{len:2.45,loss:.3,fb:.8}],   // one per bank: pipe length from valve to tailpipe in metres (sets the pitch/resonance), wall loss 0-1 (higher = duller), end reflection
   crossover:0,stereo:.2,              // H-pipe style bank mixing 0-1, left/right spread
   muffler:{lpHz:1300,lpQ:.6,resHz:110,resQ:2.5,resGain:.6},hpHz:28,   // muffler low-pass, drone resonance, low cut
-  intake:{gain:.9,bpHz:380,q:1.6},valve:{gain:3,hpHz:2500},thump:{gain:2.2,lpHz:95},   // intake roar, valvetrain tick, combustion thump
+  intake:{gain:2.2,bpHz:520,q:.9},valve:{gain:3,hpHz:2500},thump:{gain:2.2,lpHz:95},   // intake roar, valvetrain tick, combustion thump
   cabin:{lpHz:1400,body:.9,thump:1.2},rasp:.5,master:.6}   // inside-the-cab filter, how much exhaust damage adds rasp, overall level
 };
-function engineCfg(){const e=ENGINE;return{redline:e.redline,cylinders:e.cylinders,firingOrder:e.firingOrder,bankOf:e.bankOf,fireAngles:e.fireAngles,dispScale:e.displacement_L/4.5,...e.sound}}
+function engineCfg(){const e=ENGINE;return{cylinders:e.cylinders,firingOrder:e.firingOrder,bankOf:e.bankOf,fireAngles:e.fireAngles,dispScale:e.displacement_L/4.5,...e.sound}}
 function applyEngine(){try{AU.en?.port.postMessage({tq:ENGINE.tq,cfg:engineCfg()})}catch(e){}rebuildVehicle()}   // after editing ENGINE in the console: window.applyEngine()
 window.ENGINE=ENGINE;window.applyEngine=()=>applyEngine();
 const LI=['<path d="M3 17c3-4 5 3 9-1s6 2 9-2M12 4v8m-3-3 3 3 3-3"/>','<path d="M2 19 9 7l4 7 3-4 6 9z"/>','<path d="M12 3 6 12h4l-4 6h12l-4-6h4zM12 18v3"/>','<path d="M5 5h14v14H5zM5 12h14M12 5v14"/>','<path d="M9 3 4 21M15 3l5 18M12 6v3m0 3v3"/>','<circle cx="7" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><circle cx="12" cy="17" r="3"/><path d="M9 10l2 5m4-4-2 4"/>'];
@@ -162,11 +162,10 @@ $('lic').innerHTML=LI.map(p=>`<i><svg viewBox="0 0 24 24">${p}</svg></i>`).join(
 {let t='';for(let i=0;i<=8;i++){const a=(135+i*33.75)*Math.PI/180;t+=`<text class="tk" x="${100+70*Math.cos(a)}" y="${100+70*Math.sin(a)+3}">${i}</text>`}$('ticks').innerHTML=t}
 const TIPS=[['Press E to open the radial menu: repair, setups and more.','E'],['Many vehicles are not suited for spirited driving in stock form. Try the Street / drift setup.',''],['You start in neutral. X shifts into drive, Z shifts into reverse.','X'],['Reset and repair with R, or flip upright and keep the damage with U.','R'],['The Off-road crawler setup has 4WD and locked diffs for mud and sand.','F']];
 const IMGS=new Map();   // UI pictures come from assets/images/<name>.png (made by Options > Display > Gallery); missing ones keep the gradients
-const IMG_ALIAS={'vehicle-b150':'vehicle-dseries'};   /* the old picture keeps working until the gallery renders the new name */
-function tryImg(n){if(!IMGS.has(n))IMGS.set(n,new Promise(r=>{const load=(k,alt)=>{const i=new Image();i.onload=()=>r(i.src);i.onerror=()=>alt?load(alt,null):r(null);i.src='assets/images/'+k+'.png'};load(n,IMG_ALIAS[n])}));return IMGS.get(n)}
+function tryImg(n){if(!IMGS.has(n))IMGS.set(n,new Promise(r=>{const i=new Image();i.onload=()=>r(i.src);i.onerror=()=>r(null);i.src='assets/images/'+n+'.png'}));return IMGS.get(n)}
 function applyImgs(root=document){root.querySelectorAll('[data-img]').forEach(async el=>{const u=await tryImg(el.dataset.img);if(u){const st=el.style;st.backgroundImage='url("'+u+'")';st.backgroundSize='cover';st.backgroundPosition='center';st.backgroundRepeat='no-repeat'}})}
 const CF={step:0,veh:S.veh||'stock'},CP={stock:[0,0],crawler:[1,2],drift:[0,1],derby:[0,0]},
- CFV=[['stock','Stock','Factory B-150: rear drive, road springs, open diff.'],['crawler','Off-road crawler','Lifted, 4WD, locked diffs, big soft tyres.'],['drift','Street / drift','Lowered, stiff, rear drive, locked rear diff.'],['derby','Derby','Stripped panels, roll cage, soft springs, rear drive.']],
+ CFV=[['stock','Stock','Factory D-Series: rear drive, road springs, open diff.'],['crawler','Off-road crawler','Lifted, 4WD, locked diffs, big soft tyres.'],['drift','Street / drift','Lowered, stiff, rear drive, locked rear diff.'],['derby','Derby','Stripped panels, soft springs, rear drive.']],
  LV=[['utah','Utah, USA'],['italy','Italy'],['jv','Johnson Valley'],['isle','Small Island']],
  tl=(id,n,c,a,im)=>`<button class="tl ${c}" data-a="${a}" data-id="${id}"${im?` data-img="${im}"`:''}><span>${n}</span></button>`,opt=(v,l,c)=>`<option value="${v}"${v===c?' selected':''}>${l}</option>`;
 function cfgGo(n){CF.step=n;cfgRender()}
@@ -174,8 +173,8 @@ function cfgRender(){queueMicrotask(()=>applyImgs($('cfg')));const st=CF.step,P=
  $('stp').innerHTML=['Level','Vehicle','Config'].map((l,i)=>`<button class="sb${i===st?' on':''}" data-a="step" data-id="${i}">${l}</button>`).join('')+'<button class="go" data-a="start">Start Freeroam</button>';
  if(st===0){P.innerHTML=`<h2>Select Level</h2><h3>Recent</h3><div class="tg">${tl('coast','West Coast, USA','on','plv','level-westcoast')}</div><h3>Freeroam</h3><div class="tg">${tl('coast','West Coast, USA','on','plv','level-westcoast')}${LV.map(([id,n])=>tl(id,n,'lk','soon')).join('')}</div>`;
   D.innerHTML='<div class="pv" data-img="level-westcoast"></div><h2>Info</h2><b>West Coast, USA</b><p class="dm">Coastal highway, mountain pass, desert plateau, mud and sand pits, a rock trail and a stunt pad.</p>'}
- else if(st===1){const t=tl('dseries','Bramford B-150','on','pvh','vehicle-b150');P.innerHTML=`<h2>All Vehicles</h2><h3>Recent</h3><div class="tg">${t}</div><h3>Cars and Trucks</h3><div class="tg">${t}</div>`;
-  D.innerHTML='<div class="pv" data-img="vehicle-b150"></div><h2>Info</h2><b>Bramford B-150</b><p class="dm">Single cab pickup. 4.5L OHV V8, 1,600 kg, with four ready-made setups.</p>'}
+ else if(st===1){const t=tl('dseries','Gavril D-Series','on','pvh','vehicle-dseries');P.innerHTML=`<h2>All Vehicles</h2><h3>Recent</h3><div class="tg">${t}</div><h3>Cars and Trucks</h3><div class="tg">${t}</div>`;
+  D.innerHTML='<div class="pv" data-img="vehicle-dseries"></div><h2>Info</h2><b>Gavril D-Series</b><p class="dm">Single cab pickup. 4.5L OHV V8, 1,600 kg, with four ready-made setups.</p>'}
  else{const v=CFV.find(c=>c[0]===CF.veh),pr=CP[CF.veh],aw=S.cfg?.awd??pr[0],lk=S.cfg?.lock??pr[1];
   P.innerHTML=`<h2>Configuration</h2><div class="tg">${CFV.map(([id,n])=>tl(id,n,id===CF.veh?'on':'','pcf','config-'+id)).join('')}</div>`;
   D.innerHTML=`<div class="pv" data-img="config-${CF.veh}"></div><h2>Info</h2><b>${v[1]}</b><p class="dm">${v[2]}</p><div class="row"><label>Drive</label><select id="cd">${opt(0,'2WD (rear)',aw)}${opt(1,'4WD',aw)}</select></div><div class="row"><label>Differential</label><select id="cl">${opt(0,'Open',lk)}${opt(1,'Rear locked',lk)}${opt(2,'All locked',lk)}</select></div>`}}
@@ -211,19 +210,13 @@ await new Promise(r=>feDone=r);
 const WGP=worldGen(200,6,600,300);WGP.catch(()=>{});   /* second thread: terrain and minimap data are built in a worker while the libraries load */
 prog(10,'Loading physics');
 try{await babP}catch(e){prog(0,'Babylon.js failed to load from every source. Check your connection and reload the page.');console.error(e);return}
-const JURLS=['assets/vendor/jolt-physics.wasm-compat.js','https://studioswick.github.io/Arbiter/vendor/jolt-physics.wasm-compat.js'].map(u=>new URL(u,location.href).href);
-/* ---- physics runs on its own thread (assets/physics-worker.js). This page renders, sends driver input and reads state snapshots ---- */
-const PS=[],hits=[],SNQ={lands:[],synth:[],ev:[]},SN={p:[0,0,0],q:[0,0,0,1],v:[0,0,0],w:[0,0,0],wh:new Float64Array(36),rpm:900,gear:0,run:1,fwE:0,steer:0,curG:0,steerSign:1,simT:0,deb:null,debIdx:new Map()};
-let physReady=false,physReadyCb=null,PWdone=null,stepWait=null,debId=1,PW;
-try{PW=new Worker('assets/physics-worker.js')}catch(e){prog(0,'The physics worker could not start ('+(e&&e.message||e)+').');console.error(e);return}
-const PWloaded=new Promise((ok,no)=>{PWdone=ok;PW.onerror=e=>{console.error('physics worker error',e);no(new Error(e.message||'physics worker failed to start'))}});
-PW.onmessage=e=>{const d=e.data;
- if(d.t==='snap'){SN.p=d.p;SN.q=d.q;SN.v=d.v;SN.w=d.w;SN.wh=d.wh;SN.rpm=d.rpm;SN.gear=d.gear;SN.run=d.run;SN.fwE=d.fwE;SN.steer=d.steer;SN.curG=d.curG;SN.steerSign=d.steerSign;SN.simT=d.simT;SN.deb=d.deb;SN.debIdx.clear();for(let i=0;i<d.deb.length;i+=8)SN.debIdx.set(d.deb[i],i);
-  for(const h of d.hits)if(hits.length<80)hits.push(h);SNQ.lands.push(...d.lands);SNQ.synth.push(...d.synth);SNQ.ev.push(...d.ev);if(d.steps&&stepWait){const w=stepWait;stepWait=null;w()}}
- else if(d.t==='loaded')PWdone();
- else if(d.t==='ready'){physReady=true;if(physReadyCb)physReadyCb()}
- else if(d.t==='err')console.warn('physics:',d.m)};
-PW.postMessage({t:'load',urls:JURLS});
+const JURLS=['assets/vendor/jolt-physics.wasm-compat.js','https://studioswick.github.io/Arbiter/vendor/jolt-physics.wasm-compat.js'];
+async function loadJolt1(JURL){
+ try{const m=await import(JURL);const f=[m.default,m.JoltInit,m.initJolt,m.Jolt].find(x=>typeof x==='function');if(f)return await f()}catch(e){console.warn('Jolt module import failed, trying classic script',e)}
+ await new Promise((ok,no)=>{const s=document.createElement('script');s.src=JURL;s.onload=ok;s.onerror=()=>no(new Error('script blocked or missing'));document.head.appendChild(s)});
+ const f=window.JoltInit||window.initJolt;if(typeof f==='function')return await f();throw new Error('no Jolt init function found in the file')}
+async function loadJolt(){let err;for(let t=0;t<2;t++)for(const u of JURLS){try{return await loadJolt1(u)}catch(e){err=e;console.warn(e)}}throw err}
+let J;try{J=await loadJolt()}catch(e){prog(0,'Physics engine failed to load ('+(e&&e.message||e)+'). Check the console for details.');console.error(e);return}
 prog(30,'Building the world');
 let canvas=$('c'),engine=null,gpuMode='WebGL',twOK=false;
 if(MODE!=='gallery'&&S.renderer!=='webgl'&&navigator.gpu&&BABYLON.WebGPUEngine){try{if(await navigator.gpu.requestAdapter()){const we=new BABYLON.WebGPUEngine(canvas,{antialias:true,powerPreference:'high-performance'});await we.initAsync(undefined,await(async()=>{try{const r=await fetch('assets/vendor/twgsl.js',{method:'HEAD'});if(r.ok){twOK=true;return{jsPath:'assets/vendor/twgsl.js',wasmPath:'assets/vendor/twgsl.wasm'}}}catch(e){}})());engine=we;gpuMode='WebGPU'}}
@@ -234,7 +227,7 @@ const SKY=new BABYLON.Color3(.58,.75,.92);scene.clearColor=SKY.toColor4();scene.
 const hemi=new BABYLON.HemisphericLight('h',new BABYLON.Vector3(0,1,0),scene);hemi.intensity=.75;hemi.groundColor=new BABYLON.Color3(.35,.33,.3);
 const dl=new BABYLON.DirectionalLight('d',new BABYLON.Vector3(-.5,-1,-.35),scene);dl.intensity=.9;dl.autoUpdateExtends=false;
 dl.orthoLeft=-45;dl.orthoRight=45;dl.orthoTop=45;dl.orthoBottom=-45;dl.shadowMinZ=1;dl.shadowMaxZ=220;
-function mkSG(size,pc){const g=new BABYLON.ShadowGenerator(size,dl);if(pc){g.usePercentageCloserFiltering=true;try{g.filteringQuality=BABYLON.ShadowGenerator.QUALITY_HIGH}catch(e){}if(gpuMode==='WebGPU'){g.bias=.0012;g.normalBias=.04}}else{g.useBlurExponentialShadowMap=true;g.blurKernel=8}return g}
+function mkSG(size,pc){const g=new BABYLON.ShadowGenerator(size,dl);if(pc){g.usePercentageCloserFiltering=true;try{g.filteringQuality=BABYLON.ShadowGenerator.QUALITY_HIGH}catch(e){}}else{g.useBlurExponentialShadowMap=true;g.blurKernel=8}return g}
 let sg=mkSG(1024,false),sgKey='1024b';
 function rebuildSG(size,pc,key){const rl=((sg.getShadowMap()||{}).renderList||[]).slice();try{sg.dispose()}catch(e){console.warn('shadow generator dispose',e)}sg=mkSG(size,pc);rl.forEach(m=>sg.addShadowCaster(m,false));sgKey=key}
 const cam=new BABYLON.FreeCamera('cam',new BABYLON.Vector3(0,20,-20),scene);cam.minZ=.2;cam.maxZ=2500;cam.inputs.clear();
@@ -345,27 +338,35 @@ const GMAX=40000,gbuf=new Float32Array(GMAX*16);let grassN=0,gSeed=null;
   if(h>2.5&&h<32&&x<215&&x>-240){sc.set(1+rnd()*.8,.7+rnd()*.9,1+rnd()*.8);BABYLON.Quaternion.RotationAxisToRef(BABYLON.Axis.Y,rnd()*6.28,yq);tr.set(x,h-.05,z);
    BABYLON.Matrix.ComposeToRef(sc,yq,tr,mtx);mtx.copyToArray(gbuf,grassN*16);grassN++}}}
 if(gSeed!==null)seed=gSeed;blade.thinInstanceSetBuffer('matrix',gbuf,16,true);blade.thinInstanceCount=0;
-const POI=[{x:roadX(200)+30,z:200},{x:roadX(-150)-22,z:-150},{x:-262,z:320}];   /* town, lighthouse, pier */
 // minimap: whole map baked once at 5 m per pixel, then panned and rotated around the truck
 const mmi=$('mmi');{const cv=$('mmc'),W=300,cx=cv.getContext('2d');cv.width=cv.height=W;const im=cx.createImageData(W,W),wm=2*HALF/W;im.data.set(WG.mm);
  cx.putImageData(im,0,0);cx.lineJoin='round';cx.lineCap='round';
  const px=x=>(x+HALF)/wm,line=(f,w,col,z0=-HALF,z1=HALF)=>{cx.beginPath();for(let z=z0;z<=z1;z+=12)cx[z===z0?'moveTo':'lineTo'](px(f(z)),px(z));cx.lineWidth=w;cx.strokeStyle=col;cx.stroke()};
- line(roadX,3.2,'#0008');line(roadX,2,'#e8e8e4');line(()=>HW,3.6,'#0008');line(()=>HW,2.4,'#e8e8e4');line(trX,1.4,'#c9a574',-470,-125);cx.fillStyle='#ffd24a';cx.strokeStyle='#000';cx.lineWidth=1;for(const p of POI){cx.beginPath();cx.arc(px(p.x),px(p.z),2.6,0,6.3);cx.fill();cx.stroke()}}
+ line(roadX,3.2,'#0008');line(roadX,2,'#e8e8e4');line(()=>HW,3.6,'#0008');line(()=>HW,2.4,'#e8e8e4');line(trX,1.4,'#c9a574',-470,-125)}
 function mmUpdate(x,z,f){const tx=(x+HALF)/(2*HALF)*480,ty=(z+HALF)/(2*HALF)*480;mmi.style.left=(70-tx)+'px';mmi.style.top=(70-ty)+'px';mmi.style.transformOrigin=tx+'px '+ty+'px';mmi.style.transform='rotate('+(-Math.atan2(f[0],-f[2]))+'rad)'}
 // ---- physics world ----
 prog(50,'Starting physics');
-treePos.forEach(([x,h,z])=>PS.push({s:'box',a:[.35,3.5,.35],p:[x,h+3.2,z],q:[0,0,0,1],fr:.9}));
+const set=new J.JoltSettings(),pf=new J.ObjectLayerPairFilterTable(3);pf.EnableCollision(0,1);pf.EnableCollision(1,1);pf.EnableCollision(0,2);pf.EnableCollision(2,2);
+const bpi=new J.BroadPhaseLayerInterfaceTable(3,2);bpi.MapObjectToBroadPhaseLayer(0,new J.BroadPhaseLayer(0));bpi.MapObjectToBroadPhaseLayer(1,new J.BroadPhaseLayer(1));bpi.MapObjectToBroadPhaseLayer(2,new J.BroadPhaseLayer(1));
+set.mObjectLayerPairFilter=pf;set.mBroadPhaseLayerInterface=bpi;set.mObjectVsBroadPhaseLayerFilter=new J.ObjectVsBroadPhaseLayerFilterTable(bpi,2,pf,3);
+const ji=new J.JoltInterface(set);J.destroy(set);const phys=ji.GetPhysicsSystem(),bi=phys.GetBodyInterface();
+{const tris=new J.TriangleList();tris.resize(N*N*2);const f=[0,1,2].map(()=>new J.Float3(0,0,0));let k=0;
+ const put=(a,b,c)=>{const t=tris.at(k++);[a,b,c].forEach((v,q)=>{f[q].x=gp[v*3];f[q].y=gp[v*3+1];f[q].z=gp[v*3+2];t.set_mV(q,f[q])})};
+ for(let q=0;q<gi.length;q+=3)put(gi[q],gi[q+1],gi[q+2]);
+ const bs=new J.BodyCreationSettings(new J.MeshShapeSettings(tris).Create().Get(),new J.RVec3(0,0,0),new J.Quat(0,0,0,1),J.EMotionType_Static,0);bs.mFriction=1;
+ bi.CreateAndAddBody(bs,J.EActivation_DontActivate)}
+treePos.forEach(([x,h,z])=>{const ts=new J.BodyCreationSettings(new J.BoxShape(new J.Vec3(.35,3.5,.35)),new J.RVec3(x,h+3.2,z),new J.Quat(0,0,0,1),J.EMotionType_Static,0);bi.CreateAndAddBody(ts,J.EActivation_DontActivate)});
 // static boulders, ramps and rollers (box / cylinder colliders matched to their meshes)
 const rockM=mat(C3(.46,.43,.4),.08),rampM=mat(C3(.55,.5,.2),.1),rollM=mat(C3(.7,.35,.1),.1);
 function staticBox(m,hx,hy,hz,x,y,z,q,fr=.9){m.position.set(x,y,z);m.rotationQuaternion=q;sg.addShadowCaster(m);m.receiveShadows=true;
- PS.push({s:'box',a:[hx,hy,hz],p:[x,y,z],q:[q.x,q.y,q.z,q.w],fr})}
+ const bs=new J.BodyCreationSettings(new J.BoxShape(new J.Vec3(hx,hy,hz)),new J.RVec3(x,y,z),new J.Quat(q.x,q.y,q.z,q.w),J.EMotionType_Static,0);bs.mFriction=fr;bi.CreateAndAddBody(bs,J.EActivation_DontActivate)}
 function rock(x,z,s){const w=s*1.6,h=s,d=s*1.25,b=BABYLON.MeshBuilder.CreateBox('rk',{width:w,height:h,depth:d},scene);b.material=rockM;
  staticBox(b,w/2,h/2,d/2,x,H(x,z)+h*.18,z,BABYLON.Quaternion.RotationYawPitchRoll(rnd()*6.28,(rnd()-.5)*.5,(rnd()-.5)*.5),1.1)}
 function ramp(x,z,w,len,deg,yaw,y0=15){const a=deg*Math.PI/180,t=.6,b=BABYLON.MeshBuilder.CreateBox('rp',{width:w,height:t,depth:len},scene);b.material=rampM;
  staticBox(b,w/2,t/2,len/2,x,y0+len/2*Math.sin(a)+t/2*Math.cos(a)-.25,z,BABYLON.Quaternion.RotationYawPitchRoll(yaw,-a,0))}
 function roller(x,z,len,r,yaw,y0=15){const b=BABYLON.MeshBuilder.CreateCylinder('ro',{diameter:r*2,height:len,tessellation:14},scene);b.material=rollM;const q=BABYLON.Quaternion.RotationYawPitchRoll(yaw,0,Math.PI/2);
  b.position.set(x,y0,z);b.rotationQuaternion=q;sg.addShadowCaster(b);
- PS.push({s:'caps',a:[Math.max(.05,len/2-r),r],p:[x,y0,z],q:[q.x,q.y,q.z,q.w],fr:.9})}
+ const bs=new J.BodyCreationSettings(new J.CapsuleShape(Math.max(.05,len/2-r),r),new J.RVec3(x,y0,z),new J.Quat(q.x,q.y,q.z,q.w),J.EMotionType_Static,0);bs.mFriction=.9;bi.CreateAndAddBody(bs,J.EActivation_DontActivate)}
 for(let z=-445;z<-125;z+=13){for(const sd of[-1,1])rock(trX(z)+sd*(4.6+rnd()*3.5),z+rnd()*6,1.3+rnd()*1.6);if(Math.round(z)%3===0)rock(trX(z)+(rnd()-.5)*3.2,z,.75+rnd()*.55)}
 {const[sx,sz]=STUNT;ramp(sx-30,sz-60,9,16,17,0);ramp(sx-30,sz+4,9,18,-14,0,15);   // kicker and a landing ramp across a gap
  ramp(sx+30,sz-60,9,16,22,0);ramp(sx+30,sz-14,9,16,-22,0,15);                      // second, steeper jump pair
@@ -373,62 +374,62 @@ for(let z=-445;z<-125;z+=13){for(const sd of[-1,1])rock(trX(z)+sd*(4.6+rnd()*3.5
  for(let i=0;i<22;i++)roller(sx-60,sz+10+i*2.3,10,.22,0);                           // washboard
  ramp(sx+60,sz+40,10,14,15,Math.PI/2);ramp(sx+60,sz+40,10,14,15,-Math.PI/2)}        // tent / teeter pair
 // ---- contact listener: exact contact point, normal and closing speed for every chassis hit ----
-/* ---- West Coast, finished: Pelican Bay town, lighthouse, pier, guard rails, power poles and road signs ---- */
-function buildCoast(){
- let sd=991;const rr=()=>(sd=(sd*16807)%2147483647)/2147483647,tryDo=(n,f)=>{try{f()}catch(e){console.warn('coast: '+n+' skipped',e)}},yawAt=z=>Math.atan2(28/95*Math.cos(z/95),1);
- const body=(s,a,x,y,z,q)=>PS.push({s,a,p:[x,y,z],q:[q.x,q.y,q.z,q.w],fr:.9});   /* colliders are created by the physics worker */
- const box=(w,h,d,x,y,z,yaw,mt)=>{const b=BABYLON.MeshBuilder.CreateBox('cb',{width:w,height:h,depth:d},scene);b.material=mt;staticBox(b,w/2,h/2,d/2,x,y,z,BABYLON.Quaternion.RotationYawPitchRoll(yaw||0,0,0),.9);return b};
- const QI=new BABYLON.Quaternion(0,0,0,1);
- tryDo('town',()=>{
-  const wt=new BABYLON.DynamicTexture('walls',{width:128,height:128},scene),c=wt.getContext();c.fillStyle='#ece7da';c.fillRect(0,0,128,128);c.fillStyle='#34485c';for(let i=0;i<3;i++)for(let j=0;j<2;j++)c.fillRect(12+i*38,16+j*56,24,32);wt.update();
-  const tints=[[1,.95,.85],[.85,.92,.97],[.97,.86,.8],[.88,.96,.88],[.97,.94,.76]].map(t=>{const m=mat(C3(t[0],t[1],t[2]),.05);m.diffuseTexture=wt;return m}),roofM=mat(C3(.25,.18,.16));
-  const placed=[];let n=0;
-  for(let a=0;a<200&&n<18;a++){const z=110+rr()*200,side=rr()<.5?-1:1,x=roadX(z)+side*(18+rr()*46),w=8+rr()*8,d=8+rr()*8,h=5+rr()*7,yaw=yawAt(z),hs=[[w,d],[-w,d],[w,-d],[-w,-d]].map(([dx,dz])=>H(x+dx/2,z+dz/2));
-   const hmax=Math.max(...hs),hmin=Math.min(...hs);if(hmin<3||hmax-hmin>3.2||placed.some(p=>Math.hypot(p[0]-x,p[1]-z)<17))continue;placed.push([x,z]);n++;
-   const tot=hmax-hmin+1.2+h,cy=hmin-1.2+tot/2;box(w,tot,d,x,cy,z,yaw,tints[n%tints.length]);
-   const rf=BABYLON.MeshBuilder.CreateBox('roof',{width:w+.6,height:.5,depth:d+.6},scene);rf.material=roofM;rf.position.set(x,hmax+h+.25,z);rf.rotation.y=yaw;rf.isPickable=false;sg.addShadowCaster(rf)}});
- tryDo('lighthouse',()=>{const lz=-150,lx=roadX(lz)-22,y0=H(lx,lz)-1.5,mw=mat(C3(.95,.95,.95),.1),mr=mat(C3(.75,.12,.1),.1),seg=(y,h,db,dt,mt)=>{const c=BABYLON.MeshBuilder.CreateCylinder('lh',{height:h,diameterBottom:db,diameterTop:dt,tessellation:20},scene);c.material=mt;c.position.set(lx,y0+y+h/2,lz);c.isPickable=false;sg.addShadowCaster(c);return c};
-  seg(0,6.5,5.4,4.8,mw);seg(6.5,5,4.8,4.4,mr);seg(11.5,5,4.4,4,mw);seg(16.5,5,4,3.6,mr);seg(21.5,.6,5.6,5.6,mw);
-  const gl=mat(C3(1,.9,.5));gl.emissiveColor=C3(.9,.75,.3);gl.alpha=.85;seg(22.1,2.4,2.6,2.6,gl);seg(24.5,2,3.6,0,mr);
-  body('cyl',[11,2.6],lx,y0+11,lz,QI)});
- tryDo('pier',()=>{const pz=320,len=72,x0=-232,wd=mat(C3(.45,.33,.22)),px=x0-len/2;box(len,.4,5,px,2.2,pz,0,wd);
-  const pil=BABYLON.MeshBuilder.CreateCylinder('pil',{height:5,diameter:.5,tessellation:8},scene);pil.material=wd;pil.isPickable=false;const ms=[];for(let i=0;i<10;i++)for(const s of[-2,2])ms.push(BABYLON.Matrix.Translation(x0-4-i*7,.1,pz+s));
-  pil.thinInstanceAdd(ms);pil.alwaysSelectAsActiveMesh=true});
- tryDo('guard rails',()=>{const rail=BABYLON.MeshBuilder.CreateBox('rail',{width:.12,height:.55,depth:6},scene);rail.material=mat(C3(.72,.74,.76),.3);rail.isPickable=false;rail.alwaysSelectAsActiveMesh=true;sg.addShadowCaster(rail);const ms=[];
-  for(let z=-330;z<330;z+=6){const x=roadX(z+3)-6.4,y=roadH(z+3)+.5,q=BABYLON.Quaternion.RotationYawPitchRoll(yawAt(z+3),0,0);ms.push(BABYLON.Matrix.Compose(new BABYLON.Vector3(1,1,1),q,new BABYLON.Vector3(x,y,z+3)));body('box',[.06,.28,3],x,y,z+3,q)}
-  rail.thinInstanceAdd(ms)});
- tryDo('power poles',()=>{const pole=BABYLON.MeshBuilder.CreateCylinder('pole',{height:10,diameter:.36,tessellation:8},scene),arm=BABYLON.MeshBuilder.CreateBox('arm',{width:3,height:.15,depth:.15},scene);pole.material=arm.material=mat(C3(.3,.22,.15));pole.isPickable=arm.isPickable=false;pole.alwaysSelectAsActiveMesh=arm.alwaysSelectAsActiveMesh=true;
-  const mp=[],ma=[];for(let z=-300;z<=300;z+=45){const x=HW+9;mp.push(BABYLON.Matrix.Translation(x,hwH(z)+5,z));ma.push(BABYLON.Matrix.Translation(x,hwH(z)+9.2,z));body('box',[.18,5,.18],x,hwH(z)+5,z,QI)}pole.thinInstanceAdd(mp);arm.thinInstanceAdd(ma)});
- tryDo('signs',()=>{const sign=(txt,x,z,yaw,y0)=>{const dt=new BABYLON.DynamicTexture('sg',{width:256,height:128},scene),c=dt.getContext();c.fillStyle='#1c5a2e';c.fillRect(0,0,256,128);c.strokeStyle='#fff';c.lineWidth=6;c.strokeRect(4,4,248,120);c.fillStyle='#fff';c.font='bold 30px sans-serif';c.textAlign='center';c.fillText(txt,128,76);dt.update();dt.uScale=-1;dt.uOffset=1;
-   const m=new BABYLON.StandardMaterial('sgm',scene);m.diffuseTexture=dt;m.emissiveColor=C3(.35,.35,.35);const y=y0+2.4;box(2.6,1.3,.1,x,y,z,yaw,m);const p=BABYLON.MeshBuilder.CreateCylinder('sp',{height:2.4,diameter:.12},scene);p.material=mat(C3(.5,.5,.5));p.position.set(x,y0+1.2,z);p.isPickable=false};
-  sign('PELICAN BAY',roadX(150)+7,150,yawAt(150)+Math.PI,roadH(150));sign('LIGHTHOUSE',roadX(-60)+7,-60,yawAt(-60)+Math.PI,roadH(-60));sign('STUNT PAD',HW-8,-380,Math.PI,hwH(0));sign('SAND  MUD',HW-8,120,Math.PI,hwH(0))});
-}
-buildCoast();
-/* read-only views of the latest physics snapshot, shaped like the Jolt objects the rest of the code already reads */
-const v3=a=>({GetX:()=>a[0],GetY:()=>a[1],GetZ:()=>a[2]}),q4=a=>({GetX:()=>a[0],GetY:()=>a[1],GetZ:()=>a[2],GetW:()=>a[3]});
-const body={GetPosition:()=>v3(SN.p),GetRotation:()=>q4(SN.q),GetLinearVelocity:()=>v3(SN.v),GetAngularVelocity:()=>v3(SN.w),GetID:()=>0};
-const con={GetWheelWorldTransform:i=>{const o=i*9,w=SN.wh;return{GetTranslation:()=>v3([w[o],w[o+1],w[o+2]]),GetQuaternion:()=>q4([w[o+3],w[o+4],w[o+5],w[o+6]])}},GetWheel:i=>({GetAngularVelocity:()=>SN.wh[i*9+7],HasContact:()=>SN.wh[i*9+8]>.5})};
-const ctrl={GetEngine:()=>({GetCurrentRPM:()=>SN.rpm}),GetTransmission:()=>({GetCurrentGear:()=>SN.gear})};
-const UPV=null,RTV=null,ZV=null,RP=null,RQ=null,FV=null;
+const hits=[];let bodyPtr=0,CL=false,body=null,lastHitT=0,simT=0;
+const WP=(p,T)=>typeof p==='number'?J.wrapPointer(p,T):p;
+function vAt(b,x,y,z){const l=b.GetLinearVelocity(),w=b.GetAngularVelocity(),c=b.GetCenterOfMassPosition(),rx=x-c.GetX(),ry=y-c.GetY(),rz=z-c.GetZ(),wx=w.GetX(),wy=w.GetY(),wz=w.GetZ();
+ return[l.GetX()+wy*rz-wz*ry,l.GetY()+wz*rx-wx*rz,l.GetZ()+wx*ry-wy*rx]}
+try{const cl=new J.ContactListenerJS();
+ cl.OnContactValidate=()=>J.ValidateResult_AcceptAllContactsForThisBodyPair;cl.OnContactRemoved=()=>{};
+ const onC=(a,b,m,added)=>{try{a=WP(a,J.Body);b=WP(b,J.Body);const pa=J.getPointer(a),pb=J.getPointer(b);if(!bodyPtr||(pa!==bodyPtr&&pb!==bodyPtr)||hits.length>40)return;
+  m=WP(m,J.ContactManifold);const me=pa===bodyPtr,o=me?b:a,n=m.mWorldSpaceNormal,s=me?1:-1,nx=n.GetX()*s,ny=n.GetY()*s,nz=n.GetZ()*s;
+  let cp;try{cp=m.GetWorldSpaceContactPointOn1(0)}catch(e){const bo=m.mBaseOffset,rl=m.mRelativeContactPointsOn1.at(0);cp={GetX:()=>bo.GetX()+rl.GetX(),GetY:()=>bo.GetY()+rl.GetY(),GetZ:()=>bo.GetZ()+rl.GetZ()}}
+  const px=cp.GetX(),py=cp.GetY(),pz=cp.GetZ(),a1=vAt(body,px,py,pz),a2=vAt(o,px,py,pz),rx=a1[0]-a2[0],ry=a1[1]-a2[1],rz=a1[2]-a2[2],vc=rx*nx+ry*ny+rz*nz;
+  let im=0;try{if(!o.IsStatic())im=o.GetMotionProperties().GetInverseMass()}catch(e){}
+  hits.push({x:px,y:py,z:pz,nx,ny,nz,vc,vt:Math.hypot(rx-nx*vc,ry-ny*vc,rz-nz*vc),pen:m.mPenetrationDepth,me:1/(1/1600+im),add:added});lastHitT=simT}catch(e){if(!onC.err){onC.err=1;console.warn('contact listener error',e)}}};
+ cl.OnContactAdded=(a,b,m)=>onC(a,b,m,true);cl.OnContactPersisted=(a,b,m)=>onC(a,b,m,false);phys.SetContactListener(cl);CL=true}catch(e){console.warn('ContactListener unavailable, falling back to velocity-delta impacts',e)}
 // ---- truck: rigid Jolt chassis + a vehicle constraint that is rebuilt for each setup ----
 const SX=roadX(0),SY=roadH(0)+1.7,SP={x:SX,y:SY,z:0,yaw:0};
 const VEH={
  stock:{n:'Stock',f:1.5,d:.55,lmin:.25,lmax:.55,y:-.015,r:.385,arbF:1500,arbR:900,tq:430,awd:0,lock:0,mu:1,rl:1},
  crawler:{n:'Off-road crawler',f:1.0,d:.75,lmin:.30,lmax:.80,y:-.17,r:.44,arbF:250,arbR:250,tq:520,awd:1,lock:2,mu:1.1,rl:1},
  drift:{n:'Street / drift',f:2.5,d:.85,lmin:.16,lmax:.42,y:.07,r:.385,arbF:3600,arbR:2200,tq:620,awd:0,lock:1,mu:.85,rl:.78},
- derby:{n:'Derby',cage:true,f:1.25,d:.5,lmin:.25,lmax:.6,y:-.03,r:.385,arbF:900,arbR:600,tq:470,awd:0,lock:0,mu:1,rl:1,strip:['doorL','doorR','hood','tailgate']}};
+ derby:{n:'Derby',f:1.25,d:.5,lmin:.25,lmax:.6,y:-.03,r:.385,arbF:900,arbR:600,tq:470,awd:0,lock:0,mu:1,rl:1,strip:['doorL','doorR','hood','tailgate']}};
 const VEHS=Object.keys(VEH),V=()=>VEH[S.veh]||VEH.stock,DRV={awd:S.cfg?.awd??V().awd,lock:S.cfg?.lock??V().lock};
-const wBroke=[0,0,0,0];let surfNow=[null,null,null,null];
-const vehMsg=()=>({t:'veh',c:V(),drv:{awd:DRV.awd,lock:DRV.lock},wb:wBroke.slice(),eng:{idle:ENGINE.idle,stall:ENGINE.stall,startRpm:ENGINE.startRpm,redline:ENGINE.redline,inertia:ENGINE.inertia,damping:ENGINE.damping,torqueScale:ENGINE.torqueScale,tq:ENGINE.tq},hz:Math.round(1/FD)});
-function rebuildVehicle(){surfNow=[null,null,null,null];if(physReady)PW.postMessage(vehMsg())}
-function applySurf(i,sf){if(surfNow[i]===sf)return;surfNow[i]=sf;PW.postMessage({t:'mu',i,mu:V().mu*SURF[sf].mu})}
-function physInput(live,VS,TSc){PW.postMessage({t:'in',ts:TSc,paused:live?0:1,v:{live:live?1:0,thr:IN.thr,thrA:IN.thrA?1:0,brk:IN.brk,hand:IN.hand,steer:IN.steer,analog:IN.analog?1:0,gearSel,ign:ign?1:0,blocked:(fuel<=0||comps.eng.h<.06||temp>150)?1:0,pf:VS?VS.pf:1,sb:VS?VS.sb:0,bk:VS?VS.bk:1,clutchF,rollK}})}
-function physTp(x,y,z,yaw,vx,vy,vz){PW.postMessage({t:'tp',x,y,z,yaw,vx:vx||0,vy:vy||0,vz:vz||0})}
-function physSteps(n){return new Promise(r=>{stepWait=r;PW.postMessage({t:'steps',n})})}
-async function physStart(){await PWloaded;await new Promise(r=>{physReadyCb=r;PW.postMessage({t:'init',N,pos:Float32Array.from(gp),idx:Uint32Array.from(gi),statics:PS,spawn:[SX,SY],veh:vehMsg()})})}
-function physDebris(P,pos,quat,mass,vel){const id=debId++,st=Math.max(1,Math.floor(P.nv/70)),src=P.out||P.pos,sc=P.sc||1,pts=[];for(let i=0;i<P.nv;i+=st)pts.push(src[i*3]*sc,src[i*3+1]*sc,src[i*3+2]*sc);
- PW.postMessage({t:'deb',id,pts:Float32Array.from(pts),half:P.half,pos,quat,mass,vel});return id}
-function physRm(id){PW.postMessage({t:'rmdeb',id})}
+let shape;try{const csS=new J.StaticCompoundShapeSettings();
+ csS.AddShape(new J.Vec3(0,.035,-.225),new J.Quat(0,0,0,1),new J.BoxShapeSettings(new J.Vec3(.93,.485,2.625)));   // body, bumper to bumper
+ csS.AddShape(new J.Vec3(0,.775,.11),new J.Quat(0,0,0,1),new J.BoxShapeSettings(new J.Vec3(.84,.255,.51)));      // cab roof
+ shape=new J.OffsetCenterOfMassShapeSettings(new J.Vec3(0,-.3,.1),csS).Create().Get()}
+catch(e){console.warn('compound chassis unavailable, using a single box',e);shape=new J.OffsetCenterOfMassShapeSettings(new J.Vec3(0,-.45,.1),new J.BoxShapeSettings(new J.Vec3(.93,.6,2.62))).Create().Get()}
+const cbs=new J.BodyCreationSettings(shape,new J.RVec3(SX,SY,0),new J.Quat(0,0,0,1),J.EMotionType_Dynamic,1);
+cbs.mOverrideMassProperties=J.EOverrideMassProperties_CalculateInertia;cbs.mMassPropertiesOverride.mMass=1600;
+body=bi.CreateBody(cbs);bi.AddBody(body.GetID(),J.EActivation_Activate);
+try{bodyPtr=J.getPointer(body)}catch(e){CL=false;console.warn('getPointer unavailable',e)}
+let con,ctrl,vlst,FRIC=true;
+const WPOS=[[.77,1.608],[-.77,1.608],[.77,-1.608],[-.77,-1.608]];
+const LONG=[[0,0],[.05,1.1],[.12,1.25],[.3,1],[1,.8]],LAT=[[0,0],[2.5,.85],[6,1.2],[12,1.1],[25,.9],[45,.8]];
+function curve(c,pts,k){try{c.Clear();pts.forEach(([x,y])=>c.AddPoint(x,y*k));c.Sort();return true}catch(e){return false}}
+function setFric(w,mu,rear){if(!FRIC)return;if(!(curve(w.mLongitudinalFriction,LONG,mu)&&curve(w.mLateralFriction,LAT,mu*(rear?V().rl:1))))FRIC=false}
+function mkTester(){try{return new J.VehicleCollisionTesterCastCylinder(1,.1)}catch(e){console.warn('cylinder cast unavailable, trying sphere',e)}
+ try{return new J.VehicleCollisionTesterCastSphere(1,.3)}catch(e){console.warn('sphere cast unavailable, using ray',e)}return new J.VehicleCollisionTesterRay(1)}
+const wBroke=[0,0,0,0];
+function buildVehicle(){const c=V(),vs=new J.VehicleConstraintSettings();
+ WPOS.forEach(([x,z],i)=>{const w=new J.WheelSettingsWV();w.mPosition=new J.Vec3(x,c.y,z);
+  w.mMaxSteerAngle=i<2?.52:0;w.mMaxHandBrakeTorque=i<2?0:5000;w.mRadius=c.r;w.mWidth=.31;w.mSuspensionMinLength=c.lmin;w.mSuspensionMaxLength=c.lmax;
+  try{w.mSuspensionSpring.mFrequency=c.f;w.mSuspensionSpring.mDamping=c.d}catch(e){}
+  setFric(w,c.mu,i>=2);if(wBroke[i]){w.mRadius=.05;w.mWidth=.02;w.mSuspensionMinLength=.02;w.mSuspensionMaxLength=.03}vs.mWheels.push_back(w)});
+ try{[[0,1,c.arbF],[2,3,c.arbR]].forEach(([l,r,k])=>{const a=new J.VehicleAntiRollBar();a.mLeftWheel=l;a.mRightWheel=r;a.mStiffness=k;vs.mAntiRollBars.push_back(a)})}catch(e){console.warn('anti-roll bars unavailable',e)}
+ const cs=new J.WheeledVehicleControllerSettings();cs.mEngine.mMaxTorque=c.tq*ENGINE.torqueScale;cs.mEngine.mMinRPM=0;cs.mEngine.mMaxRPM=ENGINE.redline;try{cs.mEngine.mInertia=ENGINE.inertia;cs.mEngine.mAngularDamping=ENGINE.damping}catch(e){console.warn('engine inertia unavailable',e)}curve(cs.mEngine.mNormalizedTorque,ENGINE.tq.map(([r,t])=>[r/ENGINE.redline,t]).filter(p=>p[0]<=1),1);
+ cs.mTransmission.mMode=ARCADE?J.ETransmissionMode_Auto:J.ETransmissionMode_Manual;cs.mDifferentials.clear();
+ const dif=(l,r,tr,lk)=>{const d=new J.VehicleDifferentialSettings();d.mLeftWheel=l;d.mRightWheel=r;d.mDifferentialRatio=3.7;d.mEngineTorqueRatio=tr;d.mLimitedSlipRatio=lk?1.02:1.4;return d};
+ if(DRV.awd){cs.mDifferentials.push_back(dif(0,1,.45,DRV.lock>=2));cs.mDifferentials.push_back(dif(2,3,.55,DRV.lock>=1));try{cs.mDifferentialLimitedSlipRatio=DRV.lock>=2?1.02:1.4}catch(e){}}
+ else cs.mDifferentials.push_back(dif(2,3,1,DRV.lock>=1));
+ vs.mController=cs;con=new J.VehicleConstraint(body,vs);con.SetVehicleCollisionTester(mkTester());
+ phys.AddConstraint(con);vlst=new J.VehicleConstraintStepListener(con);phys.AddStepListener(vlst);ctrl=J.castObject(con.GetController(),J.WheeledVehicleController);surfNow=[null,null,null,null]}
+function rebuildVehicle(){if(con){try{phys.RemoveStepListener(vlst);phys.RemoveConstraint(con)}catch(e){console.warn(e)}}buildVehicle()}
+let surfNow=[null,null,null,null];
+function applySurf(i,sf){if(!FRIC||surfNow[i]===sf)return;surfNow[i]=sf;try{setFric(J.castObject(con.GetWheel(i).GetSettings(),J.WheelSettingsWV),V().mu*SURF[sf].mu,i>=2)}catch(e){FRIC=false}}
+buildVehicle();
+const UPV=new J.Vec3(0,1,0),RTV=new J.Vec3(1,0,0),ZV=new J.Vec3(0,0,0),RP=new J.RVec3(0,0,0),RQ=new J.Quat(0,0,0,1),FV=new J.Vec3(0,0,0);
 // ---- truck visual: the Blender model (webng_truck.glb), parsed here so no glTF loader plugin is needed ----
 prog(70,'Loading the truck');
 async function loadGLB(url){
@@ -472,8 +473,6 @@ for(const n in PANEL)regPanel(n,G[n],PANEL[n]);
 const upd=P=>{let src=P.pos;if(P.sn){skinApply(P);src=P.out}BABYLON.VertexData.ComputeNormals(src,P.I,P.nor);P.m.updateVerticesData('position',src);P.m.updateVerticesData('normal',P.nor)};
 for(const n of['frame','trans','exh','diff','eng','rad','tank','bedfloor']){if(G[n]){G[n].m.parent=truck}}sg.addShadowCaster(G.frame.m);
 const ck=new BABYLON.TransformNode('ck',scene);ck.parent=truck;ck.setEnabled(true);
-const CAGE_RE=/cage|roll.?bar/i,cageNodes=Object.keys(G).filter(k=>CAGE_RE.test(k)&&G[k].m);console.info('WNG model nodes:',Object.keys(G).join(', '),'| roll cage nodes:',cageNodes.join(', ')||'none matched');
-function applyCage(){const on=!!V().cage;cageNodes.forEach(k=>{try{G[k].m.setEnabled(on)}catch(e){}})}
 for(const n in G)if(n.startsWith('ck_'))G[n].m.parent=ck;
 const swh=G.swh.m;swh.parent=ck;const swhBase=swh.rotationQuaternion?swh.rotationQuaternion.clone():new BABYLON.Quaternion();swh.rotationQuaternion=swhBase.clone();
 const lampT=G.__mats.lights_tail,lampH=G.__mats.lights_head;if(lampT)lampT.emissiveColor=C3(.28,.03,.02);if(lampH)lampH.emissiveColor=C3(.45,.45,.4);
@@ -542,10 +541,15 @@ function crushExt(){const e={zf:0,zr:0,xl:0,xr:0,yt:0};let nf=0,nr=0,nl=0,nq=0,n
  for(let c=0;c<LZN;c++)for(let b=0;b<LY.length;b++)for(let a=0;a<LX.length;a++){const k=lid(a,b,c)*3,z=lr[k+2];
   if(c===LZN-1){e.zf-=lb[k+2];nf++}if(c===0){e.zr+=lb[k+2];nr++}if(a===2&&b<3){e.xl-=lb[k];nl++}if(a===0&&b<3){e.xr+=lb[k];nq++}if(b===3&&z>-.4&&z<.6){e.yt-=lb[k+1];nt++}}
  e.zf=clamp(e.zf/nf,0,1.2);e.zr=clamp(e.zr/nr,0,1.2);e.xl=clamp(e.xl/nl,0,.5);e.xr=clamp(e.xr/nq,0,.5);e.yt=clamp(e.yt/nt,0,.7);return e}
-function applyShape(force){const e=crushExt(),key=[e.zf,e.zr,e.xl,e.xr,e.yt].map(v=>Math.round(v/.04)).join();if(!force&&key===shapeKey)return;shapeKey=key;PW.postMessage({t:'shape',e})}
+function mkShape(e){const zmax=2.4-e.zf,zmin=-2.85+e.zr,xmax=.93-e.xl,xmin=-.93+e.xr,top=1.03-e.yt,hz=Math.max(.8,(zmax-zmin)/2),hx=Math.max(.5,(xmax-xmin)/2),rh=Math.max(.05,(top-.52)/2),cx=(xmax+xmin)/2,cs=new J.StaticCompoundShapeSettings();
+ cs.AddShape(new J.Vec3(cx,.035,(zmax+zmin)/2),new J.Quat(0,0,0,1),new J.BoxShapeSettings(new J.Vec3(hx,.485,hz)));
+ cs.AddShape(new J.Vec3(cx,(top+.52)/2,.11),new J.Quat(0,0,0,1),new J.BoxShapeSettings(new J.Vec3(.84,rh,.51)));
+ return new J.OffsetCenterOfMassShapeSettings(new J.Vec3(0,-.3,.1),cs).Create().Get()}
+function applyShape(force){const e=crushExt(),key=[e.zf,e.zr,e.xl,e.xr,e.yt].map(v=>Math.round(v/.04)).join();if(!force&&key===shapeKey)return;shapeKey=key;
+ try{bi.SetShape(body.GetID(),mkShape(e),false,J.EActivation_Activate)}catch(err){if(!applyShape.w){applyShape.w=1;console.warn('collider crush unavailable',err)}}}
 function chassisFx(dt){latStep(dt);if(latDirty){latDirty=false;compWarp=false;latApply()}else if(compWarp){compWarp=false;for(const X of skinC)if(!X.gone)upd(X)}
  if(shapeDirty){shapeDirty=false;applyShape()}
- const len=Math.hypot(adv.x,adv.z);if(len>1e-4){const st=Math.min(len,5*dt);PW.postMessage({t:'nudge',x:adv.x/len*st,z:adv.z/len*st});adv.x-=adv.x/len*st;adv.z-=adv.z/len*st}}
+ const len=Math.hypot(adv.x,adv.z);if(len>1e-4){const st=Math.min(len,5*dt),p=body.GetPosition();RP.Set(p.GetX()+adv.x/len*st,p.GetY(),p.GetZ()+adv.z/len*st);bi.SetPosition(body.GetID(),RP,J.EActivation_Activate);adv.x-=adv.x/len*st;adv.z-=adv.z/len*st}}
 function latReset(){lu.fill(0);lb.fill(0);lvv.fill(0);adv.x=adv.z=0;latAct=false;latDirty=true;for(const k in comps){comps[k].d=null}try{applyShape(true)}catch(e){}}
 function dent(lp,dr,depth,R,E,cmax){
  for(const P of panels){if(!P.on)continue;if(Math.hypot(P.c[0]-lp[0],P.c[1]-lp[1],P.c[2]-lp[2])>R+P.rad)continue;
@@ -563,7 +567,7 @@ function impact(lp,ln,E,vc,wn){const dr=[-ln[0],-ln[1],-ln[2]],depth=Math.min(.3
 const acc=new Map();
 function flushScrape(){if(!acc.size)return;for(const a of acc.values()){const d=Math.min(.09,a.d);if(d<.004)continue;dent(a.lp,[-a.ln[0],-a.ln[1],-a.ln[2]],d,.38,Math.min(6,d*60),.16);hurt(a.lp[0],a.lp[1],a.lp[2],d*.12)}acc.clear();scrape=1}
 function processHits(){if(!hits.length)return;readBody();const p=body.GetPosition(),iq={x:-bq.x,y:-bq.y,z:-bq.z,w:bq.w};
- for(const h of hits){const iq={x:-h.q[0],y:-h.q[1],z:-h.q[2],w:h.q[3]},lp=rotv(iq,h.x-h.bp[0],h.y-h.bp[1],h.z-h.bp[2]),ln=rotv(iq,h.nx,h.ny,h.nz);
+ for(const h of hits){const lp=rotv(iq,h.x-p.GetX(),h.y-p.GetY(),h.z-p.GetZ()),ln=rotv(iq,h.nx,h.ny,h.nz);
   if(h.add&&h.vc>1.4)impact(lp,ln,.5*h.me*h.vc*h.vc/1000,h.vc,[h.nx,h.ny,h.nz]);
   else if(!h.add&&h.vt>1.5&&h.pen>.004){const k=Math.round(lp[0]*2)+','+Math.round(lp[1]*2)+','+Math.round(lp[2]*2),a=acc.get(k)||{lp,ln,d:0};a.d+=Math.min(.012,h.pen*.6)*Math.min(1,h.vt/8);acc.set(k,a)}}
  hits.length=0}
@@ -584,22 +588,31 @@ function softStep(dt){const sub=2,h=Math.min(dt,.033)/sub;
   if(P.hitE>0){if(P.hitE>P.tear&&P.crush>.3)detach(P);P.hitE=0}}}
 const wBX=[];
 function breakWheel(i){if(wBroke[i])return;wBroke[i]=1;const m=wheels[i],g=G[['wheelFL','wheelFR','wheelRL','wheelRR'][i]],X={pos:g.pos,nv:g.pos.length/3,half:[.15,.38,.38],sc:V().r/.385},nmw=['Front Left','Front Right','Rear Left','Rear Right'][i];
- const p=m.position,q=m.rotationQuaternion,v=body.GetLinearVelocity(),id=physDebris(X,[p.x,p.y,p.z],[q.x,q.y,q.z,q.w],32,[v.GetX()+(i%2?2:-2),v.GetY()+1.2,v.GetZ()]);
- X.body=id;wBX[i]=X;dyn.push({m,b:id,P:X});AU.hit(.9,true);rebuildVehicle();$('vdt').textContent=nmw+' Wheel Detached';vdT=performance.now();toast(nmw+' wheel detached')}
-function restoreWheels(){let any=false;for(let i=0;i<4;i++){if(!wBroke[i])continue;any=true;const X=wBX[i],k=dyn.findIndex(d=>d.P===X);if(k>=0)dyn.splice(k,1);physRm(X.body);wBroke[i]=0}if(any)rebuildVehicle()}
+ const p=m.position,q=m.rotationQuaternion,bcs=new J.BodyCreationSettings(hullShape(X),new J.RVec3(p.x,p.y,p.z),new J.Quat(q.x,q.y,q.z,q.w),J.EMotionType_Dynamic,2);
+ bcs.mOverrideMassProperties=J.EOverrideMassProperties_CalculateInertia;bcs.mMassPropertiesOverride.mMass=32;
+ const b=bi.CreateBody(bcs);bi.AddBody(b.GetID(),J.EActivation_Activate);const v=body.GetLinearVelocity();
+ bi.SetLinearVelocity(b.GetID(),new J.Vec3(v.GetX()+(i%2?2:-2),v.GetY()+1.2,v.GetZ()));X.body=b;wBX[i]=X;dyn.push({m,b,P:X});AU.hit(.9,true);rebuildVehicle();$('vdt').textContent=nmw+' Wheel Detached';vdT=performance.now();toast(nmw+' wheel detached')}
+function restoreWheels(){let any=false;for(let i=0;i<4;i++){if(!wBroke[i])continue;any=true;const X=wBX[i],k=dyn.findIndex(d=>d.P===X);if(k>=0)dyn.splice(k,1);bi.RemoveBody(X.body.GetID());bi.DestroyBody(X.body.GetID());wBroke[i]=0}if(any)rebuildVehicle()}
 function shed(X){if(X.gone)return;X.gone=true;readBody();const bp0=body.GetPosition(),o=rotv(bq,...X.c),wx=bp0.GetX()+o[0],wy=bp0.GetY()+o[1],wz=bp0.GetZ()+o[2];
- const v=body.GetLinearVelocity(),id=physDebris(X,[wx,wy,wz],[bq.x,bq.y,bq.z,bq.w],X.mass,[v.GetX(),v.GetY()+.5,v.GetZ()]);
- X.m.parent=null;X.m.position.set(wx,wy,wz);X.m.rotationQuaternion=new BABYLON.Quaternion(bq.x,bq.y,bq.z,bq.w);X.body=id;dyn.push({m:X.m,b:id,P:X});AU.hit(.6,true)}
-function restoreShed(){for(const X of skinC){if(!X.gone)continue;const k=dyn.findIndex(d=>d.P===X);if(k>=0)dyn.splice(k,1);physRm(X.body);X.body=null;X.m.parent=truck;X.m.rotationQuaternion=null;X.m.rotation.set(0,0,0);X.m.position.set(...X.c);X.gone=false}}
-
+ const bcs=new J.BodyCreationSettings(hullShape(X),new J.RVec3(wx,wy,wz),new J.Quat(bq.x,bq.y,bq.z,bq.w),J.EMotionType_Dynamic,2);bcs.mOverrideMassProperties=J.EOverrideMassProperties_CalculateInertia;bcs.mMassPropertiesOverride.mMass=X.mass;
+ const b=bi.CreateBody(bcs);bi.AddBody(b.GetID(),J.EActivation_Activate);const v=body.GetLinearVelocity();bi.SetLinearVelocity(b.GetID(),new J.Vec3(v.GetX(),v.GetY()+.5,v.GetZ()));
+ X.m.parent=null;X.m.position.set(wx,wy,wz);X.m.rotationQuaternion=new BABYLON.Quaternion(bq.x,bq.y,bq.z,bq.w);X.body=b;dyn.push({m:X.m,b,P:X});AU.hit(.6,true)}
+function restoreShed(){for(const X of skinC){if(!X.gone)continue;const k=dyn.findIndex(d=>d.P===X);if(k>=0)dyn.splice(k,1);bi.RemoveBody(X.body.GetID());bi.DestroyBody(X.body.GetID());X.body=null;X.m.parent=truck;X.m.rotationQuaternion=null;X.m.rotation.set(0,0,0);X.m.position.set(...X.c);X.gone=false}}
+function hullShape(P){try{const hs=new J.ConvexHullShapeSettings(),st=Math.max(1,Math.floor(P.nv/70));
+  {const src=P.out||P.pos;for(let i=0;i<P.nv;i+=st)hs.mPoints.push_back(new J.Vec3(src[i*3]*(P.sc||1),src[i*3+1]*(P.sc||1),src[i*3+2]*(P.sc||1)))}
+  const r=hs.Create();if(!r.HasError())return r.Get()}catch(e){}
+ return new J.BoxShapeSettings(new J.Vec3(...P.half),.01).Create().Get()}
 function detach(P,quiet){if(!P.on)return;P.on=false;readBody();const bp0=body.GetPosition(),o=rotv(bq,...P.c),wx=bp0.GetX()+o[0],wy=bp0.GetY()+o[1],wz=bp0.GetZ()+o[2];
- const v=body.GetLinearVelocity(),id=physDebris(P,[wx,wy,wz],[bq.x,bq.y,bq.z,bq.w],P.mass,[v.GetX()+(Math.random()-.5)*2,v.GetY()+1.5,v.GetZ()+(Math.random()-.5)*2]);
- const m=P.m;m.parent=null;m.position.set(wx,wy,wz);m.rotationQuaternion=new BABYLON.Quaternion(bq.x,bq.y,bq.z,bq.w);P.body=id;dyn.push({m,b:id,P});if(!quiet)AU.hit(.8,true)}
-function repair(){latReset();restoreShed();restoreWheels();panels.forEach(P=>{if(!P.on){const k=dyn.findIndex(d=>d.P===P);if(k>=0)dyn.splice(k,1);physRm(P.body);P.body=null;
+ const bcs=new J.BodyCreationSettings(hullShape(P),new J.RVec3(wx,wy,wz),new J.Quat(bq.x,bq.y,bq.z,bq.w),J.EMotionType_Dynamic,2);
+ bcs.mOverrideMassProperties=J.EOverrideMassProperties_CalculateInertia;bcs.mMassPropertiesOverride.mMass=P.mass;
+ const b=bi.CreateBody(bcs);bi.AddBody(b.GetID(),J.EActivation_Activate);const v=body.GetLinearVelocity();
+ bi.SetLinearVelocity(b.GetID(),new J.Vec3(v.GetX()+(Math.random()-.5)*2,v.GetY()+1.5,v.GetZ()+(Math.random()-.5)*2));
+ const m=P.m;m.parent=null;m.position.set(wx,wy,wz);m.rotationQuaternion=new BABYLON.Quaternion(bq.x,bq.y,bq.z,bq.w);P.body=b;dyn.push({m,b,P});if(!quiet)AU.hit(.8,true)}
+function repair(){latReset();restoreShed();restoreWheels();panels.forEach(P=>{if(!P.on){const k=dyn.findIndex(d=>d.P===P);if(k>=0)dyn.splice(k,1);bi.RemoveBody(P.body.GetID());bi.DestroyBody(P.body.GetID());P.body=null;
   P.m.parent=truck;P.m.rotationQuaternion=null;P.m.rotation.set(0,0,0);P.m.position.set(...P.c);P.on=true}
  P.pos.set(P.rest);P.base.set(P.rest);P.vel.fill(0);P.sum=0;P.act=false;P.hitE=0;P.crush=0;upd(P)});dmgSum=0;compReset();stripPanels()}
-function stripPanels(){applyCage();(V().strip||[]).forEach(n=>{const P=panels.find(p=>p.name===n);if(P&&P.on)detach(P,true)})}
-function syncDyn(){const D=SN.deb;if(!D)return;for(const d of dyn){const o=SN.debIdx.get(d.b);if(o===undefined)continue;d.m.position.set(D[o+1],D[o+2],D[o+3]);d.m.rotationQuaternion.set(D[o+4],D[o+5],D[o+6],D[o+7])}}
+function stripPanels(){(V().strip||[]).forEach(n=>{const P=panels.find(p=>p.name===n);if(P&&P.on)detach(P,true)})}
+function syncDyn(){for(const d of dyn){const p=d.b.GetPosition(),q=d.b.GetRotation();d.m.position.set(p.GetX(),p.GetY(),p.GetZ());d.m.rotationQuaternion.set(q.GetX(),q.GetY(),q.GetZ(),q.GetW())}}
 // ---- mechanical components (each has health, visuals, and gameplay effects) ----
 const comps={},mkC=(id,name,pos,r,shield,ms)=>{ms.forEach(m=>m.setPivotPoint(m.getBoundingInfo().boundingBox.center.clone()));comps[id]={id,name,h:1,pos,r,shield,ms,base:ms.map(m=>({p:m.position.clone(),r:m.rotation.clone()}))}};
 mkC('eng','Engine',[0,.1,1.55],.7,['hood','grille'],[G.eng.m]);mkC('rad','Radiator',[0,.1,2.1],.55,['grille','fbump'],[G.rad.m]);mkC('trans','Gearbox',[0,-.3,.5],.6,[],[G.trans.m]);
@@ -612,7 +625,7 @@ for(const[id,n,amp]of[['eng','eng',.1],['rad','rad',.08],['trans','trans',.1],['
  X.half=mn.map((v,k)=>Math.max((mx[k]-v)/2,.03));if(id==='exh'){X.sag=true;X.zc=(mn[2]+mx[2])/2;X.zh=Math.max(.2,(mx[2]-mn[2])/2);XEXH=X}
  if(id==='diff')XDIFF=X;mkSkin(X);skinC.push(X)}
 function setH(c,h){c.h=clamp(h,0,1);const t=1-c.h;c.ms.forEach((m,i)=>{const b=c.base[i];m.rotation.x=b.r.x+.1*t*(i%2?-1:1);m.rotation.z=b.r.z+.08*t*(i%3?1:-1);m.renderOverlay=t>.05;m.overlayColor=C3(.9,.15,0);m.overlayAlpha=t*.55});c.hy=-.05*t;compPos(c);compWarp=true;
- if(c.id[0]==='w'){PW.postMessage({t:'wf',i:+c.id[1],f:lerp(.7,V().f,c.h)})}}
+ if(c.id[0]==='w'){try{con.GetWheel(+c.id[1]).GetSettings().mSuspensionSpring.mFrequency=lerp(.7,V().f,c.h)}catch(e){}}}
 function hurt(hx,hy,hz,dmg){for(const k in comps){const c=comps[k],d=Math.hypot(c.pos[0]-hx,c.pos[1]-hy,c.pos[2]-hz),rr=c.r+.8;if(d>=rr)continue;
  const cov=c.shield.length&&c.shield.every(n=>{const P=panelBy(n);return P&&P.on&&P.crush<.35})?.3:1;setH(c,c.h-dmg*cov*(1-d/rr))}}
 function landHurt(dy){for(let i=0;i<4;i++){const c=comps['w'+i];setH(c,c.h-Math.max(0,dy-3)*.02)}}
@@ -621,8 +634,8 @@ function compReset(){for(const k in comps)setH(comps[k],1);coolant=1;temp=88;fue
 function vehState(dt,fw,live){const e=comps.eng.h,r=comps.rad.h,tr=comps.trans.h,k=comps.tank.h,load=Math.abs(fw)*(T.rpm/5600);
  if(r<.95)coolant=Math.max(0,coolant-(1-r)*(1-r)*.05*dt);temp+=(88+(1-Math.min(1,coolant*1.4))*75+load*10-temp)*dt*.06;
  fuel=Math.max(0,fuel-(live?.0006+load*.0016:0)*dt-(k<.95?(1-k)*(1-k)*.01*dt:0));
- let pf=lerp(.3,1,e);if(comps.diff.h<.1)pf*=.35;if(temp>112)pf*=Math.max(.15,1-(temp-112)/35);if(temp>135)setH(comps.eng,e-dt*.02);const dead=!eng.run||fuel<=0||e<.06||temp>150;if(dead)pf=0;T.on=lerp(T.on,dead?0:1,Math.min(1,dt*(dead?2.5:5)));if(e<.5&&Math.random()<(.5-e)*.08*dt*240)pf*=.2;
- clutchF=tr<.6&&Math.random()<(.6-tr)*.05*dt*240?.25:1;if(tr<.12)clutchF=.3;engD=1-e;exD=1-comps.exh.h;smokeI=(e<.55||temp>108)?1:0;steamI=temp>105?1:0;
+ let pf=lerp(.3,1,e);if(comps.diff.h<.1)pf*=.35;if(temp>112)pf*=Math.max(.15,1-(temp-112)/35);if(temp>135)setH(comps.eng,e-dt*.02);const dead=!eng.run||fuel<=0||e<.06||temp>150;if(dead)pf=0;T.on=lerp(T.on,dead?0:1,Math.min(1,dt*(dead?2.5:5)));if(e<.5&&Math.random()<(.5-e)*.08)pf*=.2;
+ clutchF=tr<.6&&Math.random()<(.6-tr)*.05?.25:1;if(tr<.12)clutchF=.3;engD=1-e;exD=1-comps.exh.h;smokeI=(e<.55||temp>108)?1:0;steamI=temp>105?1:0;
  return{pf,sb:((1-comps.w0.h)-(1-comps.w1.h))*.14,bk:lerp(.5,1,(comps.w0.h+comps.w1.h+comps.w2.h+comps.w3.h)/4)}}
 const eng={run:true,cr:0,st:0};
 function engineMgmt(rpm,live){const blocked=fuel<=0||comps.eng.h<.06||temp>150;
@@ -644,40 +657,13 @@ function shock(i,wx,wy,wz){const l=rotv({x:-bq.x,y:-bq.y,z:-bq.z,w:bq.w},wx-truc
 const ptx=new BABYLON.DynamicTexture('pt',64,scene),pcx=ptx.getContext(),grd=pcx.createRadialGradient(32,32,2,32,32,30);grd.addColorStop(0,'rgba(255,255,255,1)');grd.addColorStop(1,'rgba(255,255,255,0)');pcx.fillStyle=grd;pcx.fillRect(0,0,64,64);ptx.update();
 async function mkTex(n){const u=await tryImg(n);if(!u)return ptx;const t=new BABYLON.Texture(u,scene);t.hasAlpha=true;return t}   // assets/images/<n>.png, soft round fallback if missing
 const dustTex=await mkTex('dust-particle'),smokeTex=await mkTex('smoke-particle');
-const USE_PUFF=gpuMode==='WebGPU',PUFFS=[],PL=[],PM=[null,null],PMAX=450,PB=[{n:0,m:new Float32Array(PMAX*16),c:new Float32Array(PMAX*4)},{n:0,m:new Float32Array(PMAX*16),c:new Float32Array(PMAX*4)}];
-const pmat=new BABYLON.Matrix(),psc=new BABYLON.Vector3(1,1,1),ppos=new BABYLON.Vector3(),pq=new BABYLON.Quaternion(),pq2=new BABYLON.Quaternion(),pcq=new BABYLON.Quaternion(),pr=(a,b)=>a+Math.random()*(b-a);
-/* WebGPU: the CPU ParticleSystem did not draw there, so dust, smoke and steam are camera-facing quads drawn as thin instances (same properties as ParticleSystem, so the rest of the code does not care) */
-class Puffs{constructor(max){this.max=max;this.acc=0;this.emitRate=0;this.updateSpeed=.01;this.minEmitBox=new BABYLON.Vector3(-.1,0,-.1);this.maxEmitBox=new BABYLON.Vector3(.1,0,.1);this.color1=this.color2=new BABYLON.Color4(1,1,1,.5);this.colorDead=new BABYLON.Color4(1,1,1,0);
-  this.minSize=.5;this.maxSize=1;this.minLifeTime=1;this.maxLifeTime=2;this.direction1=new BABYLON.Vector3(0,1,0);this.direction2=new BABYLON.Vector3(0,1,0);this.gravity=new BABYLON.Vector3(0,0,0);this.minEmitPower=1;this.maxEmitPower=1;this.sg=[];this.vg=[];this.particleTexture=null;this.emitter=null;PUFFS.push(this)}
- start(){}stop(){}addSizeGradient(g,a,b){this.sg.push([g,a,b===undefined?a:b])}addVelocityGradient(g,v){this.vg.push([g,v])}}
-const newPS=(name,max)=>USE_PUFF?new Puffs(max):new BABYLON.ParticleSystem(name,max,scene);
-const pv=(e,r)=>e.length>2?e[1]+(e[2]-e[1])*r:e[1];
-function pg(list,t,r){if(!list.length)return 1;let a=list[0],b=list[list.length-1];if(t<=a[0])return pv(a,r);if(t>=b[0])return pv(b,r);for(let i=1;i<list.length;i++)if(t<=list[i][0]){a=list[i-1];b=list[i];break}const f=(t-a[0])/((b[0]-a[0])||1);return pv(a,r)+(pv(b,r)-pv(a,r))*f}
-function puffMesh(i){if(PM[i])return PM[i];const m=BABYLON.MeshBuilder.CreatePlane('puff'+i,{size:1,sideOrientation:BABYLON.Mesh.DOUBLESIDE},scene),mt=new BABYLON.StandardMaterial('puffm'+i,scene),tex=i?smokeTex:dustTex;
- tex.hasAlpha=true;mt.diffuseTexture=tex;mt.useAlphaFromDiffuseTexture=true;mt.disableLighting=true;mt.emissiveColor=new BABYLON.Color3(1,1,1);mt.backFaceCulling=false;mt.disableDepthWrite=true;mt.transparencyMode=BABYLON.Material.MATERIAL_ALPHABLEND;
- m.material=mt;m.hasVertexAlpha=true;m.isPickable=false;m.alwaysSelectAsActiveMesh=true;m.thinInstanceSetBuffer('matrix',PB[i].m,16,false);m.thinInstanceSetBuffer('color',PB[i].c,4,false);m.thinInstanceCount=0;return PM[i]=m}
-function puffUpdate(dt){if(dt<=0)return;BABYLON.Quaternion.FromRotationMatrixToRef(cam.getWorldMatrix(),pcq);
- for(const s of PUFFS){const sf=s.updateSpeed*60;
-  if(s.emitRate>0&&s.emitter){s.acc+=s.emitRate*sf*dt;const e=s.emitter.getAbsolutePosition?s.emitter.getAbsolutePosition():s.emitter,tx=s.particleTexture===smokeTex?1:0;
-   while(s.acc>=1){s.acc-=1;if(PL.length>=PMAX)break;const k=Math.random(),a=s.color1,b=s.color2,r=Math.random();
-    PL.push({s,x:e.x+pr(s.minEmitBox.x,s.maxEmitBox.x),y:e.y+pr(s.minEmitBox.y,s.maxEmitBox.y),z:e.z+pr(s.minEmitBox.z,s.maxEmitBox.z),
-     vx:pr(s.direction1.x,s.direction2.x)*pr(s.minEmitPower,s.maxEmitPower),vy:pr(s.direction1.y,s.direction2.y)*pr(s.minEmitPower,s.maxEmitPower),vz:pr(s.direction1.z,s.direction2.z)*pr(s.minEmitPower,s.maxEmitPower),
-     age:0,life:pr(s.minLifeTime,s.maxLifeTime),sz:pr(s.minSize,s.maxSize),r,tx,cr:a.r+(b.r-a.r)*k,cg:a.g+(b.g-a.g)*k,cb:a.b+(b.b-a.b)*k,ca:a.a+(b.a-a.a)*k,roll:Math.random()*6.283,spin:pr(-.5,.5)})}}
-  else s.acc=0}
- PB[0].n=PB[1].n=0;
- for(let i=PL.length-1;i>=0;i--){const p=PL[i],s=p.s,sf=s.updateSpeed*60;p.age+=dt*sf;if(p.age>=p.life){PL[i]=PL[PL.length-1];PL.pop();continue}
-  const t=p.age/p.life,vm=s.vg.length?pg(s.vg,t,0):1,k=sf*dt;p.x+=p.vx*vm*k;p.y+=p.vy*vm*k;p.z+=p.vz*vm*k;p.vx+=s.gravity.x*k;p.vy+=s.gravity.y*k;p.vz+=s.gravity.z*k;
-  const sz=p.sz*(s.sg.length?pg(s.sg,t,p.r):1),B=PB[p.tx],n=B.n++,d=s.colorDead;
-  psc.set(sz,sz,sz);ppos.set(p.x,p.y,p.z);BABYLON.Quaternion.RotationAxisToRef(BABYLON.Axis.Z,p.roll+p.spin*p.age,pq2);pcq.multiplyToRef(pq2,pq);BABYLON.Matrix.ComposeToRef(psc,pq,ppos,pmat);pmat.copyToArray(B.m,n*16);
-  B.c[n*4]=p.cr+(d.r-p.cr)*t;B.c[n*4+1]=p.cg+(d.g-p.cg)*t;B.c[n*4+2]=p.cb+(d.b-p.cb)*t;B.c[n*4+3]=p.ca+(d.a-p.ca)*t}
- for(let i=0;i<2;i++){if(!PM[i]&&!PB[i].n)continue;const m=puffMesh(i);m.thinInstanceCount=PB[i].n;m.thinInstanceBufferUpdated('matrix');m.thinInstanceBufferUpdated('color')}}
 function billow(ps,grow,spin){ps.blendMode=BABYLON.ParticleSystem.BLENDMODE_STANDARD;ps.minInitialRotation=0;ps.maxInitialRotation=6.283;ps.minAngularSpeed=-spin;ps.maxAngularSpeed=spin;
  ps.addSizeGradient(0,.4,.55);ps.addSizeGradient(1,grow,grow*1.4);ps.addVelocityGradient(0,1);ps.addVelocityGradient(1,.12)}   // puffs start small, swell as they drift and slow down
-const mkPS=(x,y,z,c,sz,life,tex)=>{const en=new BABYLON.TransformNode('e',scene);en.parent=truck;en.position.set(x,y,z);const ps=newPS('ps',150);ps.particleTexture=tex||smokeTex;ps.emitter=en;
+const mkPS=(x,y,z,c,sz,life,tex)=>{const en=new BABYLON.TransformNode('e',scene);en.parent=truck;en.position.set(x,y,z);const ps=new BABYLON.ParticleSystem('ps',150,scene);ps.particleTexture=tex||smokeTex;ps.emitter=en;
  ps.minEmitBox=new BABYLON.Vector3(-.1,0,-.1);ps.maxEmitBox=new BABYLON.Vector3(.1,0,.1);ps.color1=ps.color2=c;ps.colorDead=new BABYLON.Color4(c.r,c.g,c.b,0);ps.minSize=sz*.5;ps.maxSize=sz;ps.minLifeTime=life*.6;ps.maxLifeTime=life;ps.emitRate=0;
  ps.direction1=new BABYLON.Vector3(-.4,1.2,-.4);ps.direction2=new BABYLON.Vector3(.4,2,.4);ps.gravity=new BABYLON.Vector3(0,.8,0);ps.minEmitPower=.6;ps.maxEmitPower=1.4;ps.start();return ps};
 const smoke=mkPS(0,.35,1.7,new BABYLON.Color4(.1,.1,.1,.6),.9,1.6,smokeTex),steam=mkPS(0,.3,2.2,new BABYLON.Color4(.95,.95,.95,.5),.8,1.4,smokeTex);billow(smoke,3,.5);billow(steam,2.4,.5);
-const wfx=[0,1,2,3].map(()=>{const em=new BABYLON.Vector3(),ps=newPS('wf',260);ps.particleTexture=dustTex;ps.emitter=em;ps.minEmitBox=new BABYLON.Vector3(-.15,0,-.15);ps.maxEmitBox=new BABYLON.Vector3(.15,0,.15);
+const wfx=[0,1,2,3].map(()=>{const em=new BABYLON.Vector3(),ps=new BABYLON.ParticleSystem('wf',260,scene);ps.particleTexture=dustTex;ps.emitter=em;ps.minEmitBox=new BABYLON.Vector3(-.15,0,-.15);ps.maxEmitBox=new BABYLON.Vector3(.15,0,.15);
  ps.color1=ps.color2=new BABYLON.Color4(.85,.85,.85,.5);ps.colorDead=new BABYLON.Color4(.85,.85,.85,0);ps.minSize=.5;ps.maxSize=1.3;ps.minLifeTime=.9;ps.maxLifeTime=2.2;ps.emitRate=0;
  ps.direction1=new BABYLON.Vector3(-.6,.5,-.6);ps.direction2=new BABYLON.Vector3(.6,1.4,.6);ps.gravity=new BABYLON.Vector3(0,.3,0);ps.minEmitPower=.4;ps.maxEmitPower=1.1;billow(ps,2.6,.7);ps.start();return{ps,em,col:''}});
 let hc=0,vdT=0;const vdC={},vdB={},LP=['','Dented','Heavily Dented','Crushed','Detached'],LC=['','Damaged','Heavily Damaged','Destroyed','Destroyed'],
@@ -723,12 +709,12 @@ const AU={ctx:null,imp:0,last:0,
   set(this.ig.gain,th*(.02+.07*rn)*T.on);set(this.ib.frequency,500+rn*1800);set(this.wg.gain,clamp(T.speed/40,0,1)*.03);set(this.wh.frequency,T.speed*38+60)},
  up(T,hold){if(!this.ctx)return;const c=this.ctx,t=c.currentTime,set=(p,v)=>p.setTargetAtTime(v,t,.015),vol=(A()?.volume?.gain??1)*.5*(S.svol??100)/100;
   set(this.m.gain,hold||document.hidden?0:vol);const f0=T.rpm/60*3;set(this.o[0].frequency,f0);set(this.o[1].frequency,f0*.5);set(this.o[2].frequency,f0*2.005);
-  set(this.f.frequency,220+T.rpm/T.maxRpm*900+T.throttle*1800);set(this.eg.gain,0);this.en?.port.postMessage({rpm:T.rpm,load:T.throttle,on:T.on,miss:engD,exh:exD,cab:camMode,gain:1,ts:this.ts||1});set(this.ld.gain,T.rpm>=T.maxRpm*.98?.08:0);
-  const sl=clamp((T.slip-.25)/.75,0,1)*clamp(T.speed/5,0,1);set(this.sg.gain,sl*.35);{const sk=.45+.55*(this.ts||1);set(this.b1.frequency,(920+clamp(T.speed/30,0,1)*140)*sk);set(this.b2.frequency,(1780-clamp(T.speed/30,0,1)*140)*sk)}
+  set(this.f.frequency,220+T.rpm/T.maxRpm*900+T.throttle*1800);set(this.eg.gain,0);this.en?.port.postMessage({rpm:T.rpm,load:T.throttle,on:T.on,miss:engD,exh:exD,cab:camMode,gain:1});set(this.ld.gain,T.rpm>=T.maxRpm*.98?.08:0);
+  const sl=clamp((T.slip-.25)/.75,0,1)*clamp(T.speed/5,0,1);set(this.sg.gain,sl*.35);set(this.b1.frequency,920+clamp(T.speed/30,0,1)*140);set(this.b2.frequency,1780-clamp(T.speed/30,0,1)*140);
   set(this.cg.gain,T.scrape*clamp(T.speed/10,0,1)*.3)},
- hit(imp,crunch){if(!this.ctx||this.imp>=6)return;const c=this.ctx,t=c.currentTime;if(t-this.last<.045)return;this.last=t;this.imp++;const g=clamp(imp,.2,1.4)*.5,kk=.4+.6*(this.ts||1);
-  const o=c.createOscillator(),og=c.createGain();o.type='triangle';o.frequency.setValueAtTime(130*kk,t);o.frequency.exponentialRampToValueAtTime(32*kk,t+.14);og.gain.setValueAtTime(g,t);og.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(og).connect(this.m);o.start(t);o.stop(t+.32);
-  if(crunch){const s=c.createBufferSource();s.buffer=this.nb;const b=c.createBiquadFilter();b.type='bandpass';b.frequency.value=(450+Math.random()*650)*kk;s.playbackRate.value=kk;b.Q.value=3.5;const r=c.createBiquadFilter();r.type='bandpass';r.frequency.value=2350;r.Q.value=12;
+ hit(imp,crunch){if(!this.ctx||this.imp>=6)return;const c=this.ctx,t=c.currentTime;if(t-this.last<.045)return;this.last=t;this.imp++;const g=clamp(imp,.2,1.4)*.5;
+  const o=c.createOscillator(),og=c.createGain();o.type='triangle';o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(32,t+.14);og.gain.setValueAtTime(g,t);og.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(og).connect(this.m);o.start(t);o.stop(t+.32);
+  if(crunch){const s=c.createBufferSource();s.buffer=this.nb;const b=c.createBiquadFilter();b.type='bandpass';b.frequency.value=450+Math.random()*650;b.Q.value=3.5;const r=c.createBiquadFilter();r.type='bandpass';r.frequency.value=2350;r.Q.value=12;
    const sgn=c.createGain();sgn.gain.setValueAtTime(g,t);sgn.gain.exponentialRampToValueAtTime(.001,t+.3);s.connect(b).connect(sgn);s.connect(r).connect(sgn);sgn.connect(this.m);s.start(t);s.stop(t+.35)}
   o.onended=()=>this.imp--}};
 const arm=()=>{AU.init();AU.ctx.resume()};addEventListener('keydown',arm,{once:true});addEventListener('pointerdown',arm,{once:true});try{AU.init()}catch(e){console.warn('audio pre-init',e)}
@@ -739,14 +725,14 @@ const down=a=>K[S.keys[a]]||K[ALT[a]];
 function toast(t){A()?.toast?.(t.slice(0,140));const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
 function go(s){state=s;inGame=s==='play'||s==='pause'||s==='radial'||s==='gallery';show('esc',s==='pause');show('rad',s==='radial');show('hud',inGame&&s!=='gallery');if(s==='menu'){feActive=true;show('menu',true);show('cfg',false);show('opts',false);show('sbar',true);document.body.classList.remove('live');try{AU.ctx.suspend()}catch(e){}}}
 let drvTxt='';function hudDrv(){const t=`<b>${V().n}</b> · ${DRV.awd?'4WD':'2WD'} · diff ${['open','rear locked','all locked'][DRV.lock]}${slow?' · <b>slow-mo</b>':''}`;if(t!==drvTxt){drvTxt=t;$('drv').innerHTML=t}}
-function resetTruck(){physTp(SP.x,Math.max(SP.y,H(SP.x,SP.z)+1.4),SP.z,SP.yaw);repair();steer=0;camYaw=SP.yaw}
+function resetTruck(){RP.Set(SP.x,Math.max(SP.y,H(SP.x,SP.z)+1.4),SP.z);RQ.Set(0,Math.sin(SP.yaw/2),0,Math.cos(SP.yaw/2));bi.SetPosition(body.GetID(),RP,J.EActivation_Activate);bi.SetRotation(body.GetID(),RQ,J.EActivation_Activate);bi.SetLinearVelocity(body.GetID(),ZV);bi.SetAngularVelocity(body.GetID(),ZV);repair();steer=0;camYaw=SP.yaw}
 /* R and the pause menu return to the spawn point; radial "Repair here" repairs in place and moves the spawn point to where the truck stands */
 function setSpawn(){readBody();const p=body.GetPosition();SP.x=p.GetX();SP.z=p.GetZ();SP.y=p.GetY()+.5;SP.yaw=Math.atan2(2*(bq.x*bq.z+bq.w*bq.y),1-2*(bq.x*bq.x+bq.y*bq.y))}
 // flips the truck upright where it is, without touching the damage
 function uprightTruck(){const q=body.GetRotation(),x=q.GetX(),y=q.GetY(),z=q.GetZ(),w=q.GetW(),yaw=Math.atan2(2*(x*z+w*y),1-2*(x*x+y*y)),p=body.GetPosition();
- physTp(p.GetX(),Math.max(p.GetY(),H(p.GetX(),p.GetZ())+1)+.9,p.GetZ(),yaw);toast('Upright, damage kept')}
+ RP.Set(p.GetX(),Math.max(p.GetY(),H(p.GetX(),p.GetZ())+1)+.9,p.GetZ());RQ.Set(0,Math.sin(yaw/2),0,Math.cos(yaw/2));bi.SetPosition(body.GetID(),RP,J.EActivation_Activate);bi.SetRotation(body.GetID(),RQ,J.EActivation_Activate);bi.SetLinearVelocity(body.GetID(),ZV);bi.SetAngularVelocity(body.GetID(),ZV);toast('Upright, damage kept')}
 function resetWorld(){dyn.forEach(d=>{if(!d.home)return;const id=d.b.GetID();RP.Set(...d.home);RQ.Set(0,0,0,1);bi.SetPosition(id,RP,J.EActivation_Activate);bi.SetRotation(id,RQ,J.EActivation_Activate);bi.SetLinearVelocity(id,ZV);bi.SetAngularVelocity(id,ZV)});
- SP.x=SX;SP.y=SY;SP.z=0;SP.yaw=0;physTp(SX,SY,0,0);
+ SP.x=SX;SP.y=SY;SP.z=0;SP.yaw=0;const id=body.GetID();RP.Set(SX,SY,0);RQ.Set(0,0,0,1);bi.SetPosition(id,RP,J.EActivation_Activate);bi.SetRotation(id,RQ,J.EActivation_Activate);bi.SetLinearVelocity(id,ZV);bi.SetAngularVelocity(id,ZV);
  repair();steer=0;gearSel=0;fg=1;curG=0;shT=0;camYaw=0}
 function toggleDrive(){DRV.awd=DRV.awd?0:1;if(!DRV.awd&&DRV.lock>1)DRV.lock=1;rebuildVehicle();hudDrv();toast(DRV.awd?'4WD engaged':'2WD, rear drive')}
 function cycleLock(){DRV.lock=(DRV.lock+1)%(DRV.awd?3:2);rebuildVehicle();hudDrv();toast('Diff lock: '+['open','rear locked','all locked'][DRV.lock])}
@@ -769,15 +755,17 @@ const SH=[{n:'menu-background',veh:'crawler',x:67,z:-300,hy:0,az:.9,el:.1,d:8.5,
  {n:'tile-rally',veh:'drift',x:470,z:-440,hy:.4,az:1,el:.1,d:8,h:1,fov:50,sun:[30,35,-50]},
  {n:'tile-more',veh:'stock',x:480,z:230,hy:2.2,az:-.8,el:.18,d:10,h:1,fov:50,sun:[50,45,30]},
  {n:'level-westcoast',veh:'stock',x:-152,z:150,hy:0,az:.6,el:.35,d:32,h:3,fov:50,sun:[50,60,20]},
- {n:'vehicle-b150',veh:'stock',...CFGB},
+ {n:'vehicle-dseries',veh:'stock',...CFGB},
  ...['stock','crawler','drift','derby'].map(k=>({n:'config-'+k,veh:k,...CFGB})),
  {n:'loading-bg',veh:'stock',x:430,z:-470,hy:-.6,az:2.2,el:.05,d:6.5,h:.7,fov:45,sun:[80,12,50],light:[.35,1.3]}];
 const gURL={};let gIdx=0,gPrev='play',gCam=0,gBusy=false,gSave=null,galLive=false;
 const frames=async n=>{for(let i=0;i<n;i++)await Promise.race([new Promise(r=>requestAnimationFrame(r)),new Promise(r=>setTimeout(r,150))])};
 async function shoot(sh){galLive=true;try{
- applyVeh(sh.veh,true);const hy=sh.hy,vs=sh.v||0;physTp(sh.x,H(sh.x,sh.z)+1.4,sh.z,hy,Math.sin(hy)*vs,0,Math.cos(hy)*vs);
+ applyVeh(sh.veh,true);const id=body.GetID(),hy=sh.hy;
+ RP.Set(sh.x,H(sh.x,sh.z)+1.4,sh.z);RQ.Set(0,Math.sin(hy/2),0,Math.cos(hy/2));bi.SetPosition(id,RP,J.EActivation_Activate);bi.SetRotation(id,RQ,J.EActivation_Activate);
+ const vs=sh.v||0;bi.SetLinearVelocity(id,new J.Vec3(Math.sin(hy)*vs,0,Math.cos(hy)*vs));bi.SetAngularVelocity(id,ZV);
  SUNV.copyFrom(new BABYLON.Vector3(...sh.sun).normalize());skyM.setVector3('sunDir',SUNV);hemi.intensity=sh.light?sh.light[0]:.75;dl.intensity=sh.light?sh.light[1]:.9;
- await physSteps(Math.round((sh.sim||1.4)/FD));   // let the suspension settle (or fly)
+ for(let i=0,n=Math.round((sh.sim||1.4)/FD);i<n;i++)stepOnce(false);   // let the suspension settle (or fly)
  gfx(PRE.Ultra);
  readBody();const p=body.GetPosition(),f=rotv(bq,0,0,1),a=Math.atan2(f[0],f[2])+sh.az,ce=Math.cos(sh.el),cx=p.GetX()-Math.sin(a)*ce*sh.d,cz=p.GetZ()-Math.cos(a)*ce*sh.d,cy=Math.max(p.GetY()+sh.h+Math.sin(sh.el)*sh.d,H(cx,cz)+.5);
  cam.upVector.set(0,1,0);cam.position.set(cx,cy,cz);cam.setTarget(new BABYLON.Vector3(p.GetX(),p.GetY()+sh.h*.6,p.GetZ()));cam.fov=sh.fov*Math.PI/180;
@@ -790,7 +778,7 @@ async function galShow(d){if(gBusy)return;gIdx=(gIdx+d+SH.length)%SH.length;cons
  $('galmsg').textContent='';img.src=gURL[sh.n];img.style.visibility='visible';$('galdl').hidden=false}
 function galDl(){const n=SH[gIdx].n,u=gURL[n];if(!u)return;const a=document.createElement('a');a.href=u;a.download=n+'.png';document.body.appendChild(a);a.click();a.remove()}
 let dead=false;
-function killSelf(){if(dead)return;dead=true;try{PW.terminate()}catch(e){}try{engine.stopRenderLoop()}catch(e){}try{AU.ctx.close()}catch(e){}try{scene.dispose()}catch(e){}try{engine.dispose()}catch(e){}}
+function killSelf(){if(dead)return;dead=true;try{engine.stopRenderLoop()}catch(e){}try{AU.ctx.close()}catch(e){}try{scene.dispose()}catch(e){}try{engine.dispose()}catch(e){}}
 window.addEventListener('message',e=>{if(e.data&&e.data.type==='WNG_KILL')killSelf()});
 function galClose(){if(gBusy)return;if(MODE==='gallery'){killSelf();notify('WNG_GALLERY_CLOSE');return}show('gal',false);SUNV.copyFrom(SUN0);skyM.setVector3('sunDir',SUNV);hemi.intensity=.75;dl.intensity=.9;S.veh=gSave.v;if(gSave.c)S.cfg=gSave.c;else delete S.cfg;camMode=gCam;gfx();engine.resize();applyVeh(S.veh,true);resetWorld();go(gPrev==='menu'?'menu':'pause')}
 // ---- radial menu (E) ----
@@ -877,10 +865,10 @@ addEventListener('keyup',e=>K[e.code]=false);addEventListener('blur',()=>{for(co
 {const k=S.keys,l=a=>k[a].replace(/^Key|^Arrow/,'');$('hint').innerHTML=`${l('throttle')}${l('left')}${l('brake')}${l('right')} drive, Space handbrake<br>${l('up')} shift up, ${l('down')} shift down<br>${l('reset')} reset, ${l('upright')} upright, ${l('cam')} camera<br>${l('drive')} 4WD, ${l('lock')} diff lock, ${l('slow')} slow-mo, ${l('setup')} setup, Esc menu, ${l('radial')} actions`}
 
 // keyboard + gamepad -> one input record per frame
-function readInput(){IN.steer=(down('right')?1:0)-(down('left')?1:0);IN.thr=down('throttle')?1:0;IN.brk=down('brake')?1:0;IN.hand=down('hand')?1:0;IN.analog=false;IN.thrA=false;
+function readInput(){IN.steer=(down('right')?1:0)-(down('left')?1:0);IN.thr=down('throttle')?1:0;IN.brk=down('brake')?1:0;IN.hand=down('hand')?1:0;IN.analog=false;
  let g=null;try{g=[...(navigator.getGamepads?.()||[])].find(x=>x&&x.connected)||null}catch(e){}GP=g;if(!g){gpPrev=[];return}
  const ax=g.axes[0]||0,dz=Math.abs(ax)<.12?0:Math.sign(ax)*(Math.abs(ax)-.12)/.88;if(dz!==0){IN.steer=clamp(dz,-1,1);IN.analog=true}
- const tr=g.buttons[7]?.value||0,tl=g.buttons[6]?.value||0;if(tr>.04){IN.thr=Math.max(IN.thr,tr);IN.thrA=tr>=IN.thr}if(tl>.04)IN.brk=Math.max(IN.brk,tl);if(g.buttons[0]?.pressed)IN.hand=1;
+ const tr=g.buttons[7]?.value||0,tl=g.buttons[6]?.value||0;if(tr>.04)IN.thr=Math.max(IN.thr,tr);if(tl>.04)IN.brk=Math.max(IN.brk,tl);if(g.buttons[0]?.pressed)IN.hand=1;
  const pr=i=>!!g.buttons[i]?.pressed&&!gpPrev[i];
  if(state==='play'){if(!ARCADE){if(pr(4))gearSel=Math.max(-1,gearSel-1);if(pr(5))gearSel=Math.min(1,gearSel+1)}if(pr(3))resetTruck();if(pr(2))uprightTruck();if(pr(1))camMode=(camMode+1)%2;if(pr(12))toggleDrive();if(pr(13))cycleLock();if(pr(14))toggleSlow();if(pr(15))nextSetup()}
  if(pr(9)){if(state==='play')go('pause');else if(state==='pause')go('play')}
@@ -890,8 +878,32 @@ let FD=1/240,MAXS=8;const rotv=(q,x,y,z)=>{const ux=q.y*z-q.z*y,uy=q.z*x-q.x*z,u
 const bq=new BABYLON.Quaternion();let spd=0,vf=0,stepN=0,wrC=0,wsp=0;const vyBuf=new Float32Array(32);
 function readBody(){const q=body.GetRotation();bq.set(q.GetX(),q.GetY(),q.GetZ(),q.GetW())}
 function wheelRpm(){let t=0,n=0;try{for(const i of(DRV.awd?[0,1,2,3]:[2,3])){t+=Math.abs(con.GetWheel(i).GetAngularVelocity());n++}}catch(e){return 0}return t/n*9.549}   // driven wheel speed, rad/s to rpm
-function setPhz(){const h=Math.min(physCap,S.phz&&S.phz!=='auto'?+S.phz:(Q().hz||240));FD=1/h;MAXS=Math.ceil(.033/FD);if(physReady)PW.postMessage({t:'hz',hz:h})}
-setPhz();{wheelScale();await physStart();await physSteps(Math.round(1.25/FD));stripPanels();hudDrv()}
+function stepOnce(live){
+ readBody();const f=rotv(bq,0,0,1),v0=body.GetLinearVelocity(),ax=v0.GetX(),ay=v0.GetY(),az=v0.GetZ();vf=ax*f[0]+ay*f[1]+az*f[2];spd=Math.hypot(ax,ay,az);
+ let fw=0,br=0,fwE=0;
+ if(live){if(ARCADE){if(IN.thr>.1){if(vf<-1)br=1;else fw=IN.thr}if(IN.brk>.1){if(vf>1)br=1;else fw=-IN.brk}}
+  else{br=IN.brk;fw=IN.thr>.02?(gearSel<0?-1:1)*IN.thr:0}}
+ fwE=fw;if(!ARCADE){const rpm=ctrl.GetEngine().GetCurrentRPM();const run=engineMgmt(rpm,live),idleT=run?clamp(.07+(ENGINE.idle-rpm)*.0014,0,.45):0;fwE=run?(Math.abs(fw)>idleT?fw:(gearSel<0?-idleT:idleT)):0;   // idle governor
+  if(gearSel===1){fg=autoGear(rpm,fw,br,fg)}else fg=1;
+  const cmd=gearSel<0?-1:gearSel===0?0:fg;if(cmd!==curG){curG=cmd;shT=.2}shT-=FD;gHold-=FD;if(!(stepN&3))wrC=wheelRpm();const wi=wrC*(curG>0?GR[curG]:2.9)*3.7;let cl=1;   // wi = engine rpm the wheels would impose through gearbox and diff
+  if(curG!==0){if(Math.abs(fw)>.02)cl=lerp(.2,1,clamp((wi-900)/1200,0,1));      // launch: clutch slips until the wheels catch up
+   else if(wi>1050)cl=.35;                                                          // coasting above idle: engine braking
+   else cl=(spd<1.3&&!br)?.02:0}                                                     // below idle speed: small idle creep, then the engine lets go
+  try{ctrl.GetTransmission().Set(curG,shT>0?0:clutchF*cl)}catch(e){}}
+ const tgt=live?IN.steer:0;steer=lerp(steer,tgt,1-Math.exp(-FD*(IN.analog?22:(tgt?7:11))));
+ const jin=steer/(1+spd/20)*steerSign;const VS=vehState(FD,fwE,live);ctrl.SetDriverInput(fwE*VS.pf,clamp(jin+VS.sb,-1,1),br*VS.bk,live&&IN.hand?1:0);T.throttle=Math.abs(fwE);
+ if(rollK>0&&spd>.3){const m=rollK*15680*Math.min(1,spd/1.5)/spd;FV.Set(-ax*m,0,-az*m);bi.AddForce(body.GetID(),FV)}
+ bi.ActivateBody(body.GetID());ji.Step(FD,1);simT+=FD;stepN++;
+ if(live&&!calLock&&spd>5&&Math.abs(jin)>.3){cal+=body.GetAngularVelocity().GetY()*jin*FD;if(Math.abs(cal)>.01){steerSign=cal>0?-1:1;calLock=true}}
+ const v1=body.GetLinearVelocity(),dx=v1.GetX()-ax,dz=v1.GetZ()-az,hm=Math.hypot(dx,dz);cd-=FD;
+ if(live){if(CL){processHits();if(!(stepN&(FD<.003?7:3)))flushScrape()}else hits.length=0;
+  if(hm>.9&&simT-lastHitT>.08)synthHit(dx,v1.GetY()-ay,dz,hm)}   // safety net if a hit slipped past the contact listener
+ else hits.length=0;
+ vyBuf[stepN&31]=v1.GetY();let vmin=1e9;for(let i=0;i<32;i++)vmin=Math.min(vmin,vyBuf[i]);const land=v1.GetY()-vmin;
+ if(live&&cd<=0&&land>3){cd=.3;AU.hit(land/8,false);landHurt(land);rumble=Math.max(rumble,Math.min(1,land/10))}
+}
+function setPhz(){const h=Math.min(physCap,S.phz&&S.phz!=='auto'?+S.phz:(Q().hz||240));FD=1/h;MAXS=Math.ceil(.033/FD)}
+setPhz();{const sc=V();wheelScale();for(let i=0;i<Math.round(1.25/FD);i++)stepOnce(false);stripPanels();hudDrv()}
 {prog(94,'Warming up soft body');for(const P of panels){if(!P.on)continue;dent(P.c,[0,0,1],.05,.5,1,.75);P.act=true}for(let i=0;i<40;i++)softStep(.016);repair()}
 function respawnCheck(){const p=body.GetPosition();if(p.GetY()<-40||Math.abs(p.GetX())>HALF||Math.abs(p.GetZ())>HALF){resetTruck()}}
 let acc2=0,tprev=performance.now(),last=0,ema=16,fc=0,gaugeP=-1;const CG={p:0,pv:0,r:0,rv:0,h:0,hv:0},pV=[0,0,0],wsf=[null,null,null,null];
@@ -899,13 +911,7 @@ function frame(now){
  const dt=Math.min(.1,(now-tprev)/1000);tprev=now;ema=lerp(ema,dt*1000,.05);
  const hold=state!=='play'||!!A()?.paused||!!A()?.overlayOpen,TS=slow?.25:1;
  readInput();
- {if(!hold){eng.run=!!SN.run;const VS=vehState(dt*TS,SN.fwE,true);physInput(true,VS,TS);respawnCheck();scrape=Math.max(0,scrape-dt*1.6)}else physInput(false,null,TS);
-  curG=SN.curG;steer=SN.steer;steerSign=SN.steerSign;T.throttle=Math.abs(SN.fwE);
-  readBody();{const fq=rotv(bq,0,0,1);vf=SN.v[0]*fq[0]+SN.v[1]*fq[1]+SN.v[2]*fq[2];spd=Math.hypot(SN.v[0],SN.v[1],SN.v[2])}
-  if(hits.length){processHits();flushScrape()}
-  for(const s of SNQ.synth.splice(0))synthHit(s[0],s[1],s[2],s[3]);
-  for(const l of SNQ.lands.splice(0)){AU.hit(l/8,false);landHurt(l);rumble=Math.max(rumble,Math.min(1,l/10))}
-  for(const ev of SNQ.ev.splice(0))if(ev==='stall')toast('Engine stalled')}
+ if(!hold){acc2+=dt*TS;let n=0;while(acc2>=FD&&n<MAXS){stepOnce(true);acc2-=FD;n++}if(n===MAXS)acc2=0;respawnCheck();scrape=Math.max(0,scrape-dt*1.6)}
  readBody();const p=body.GetPosition(),px=p.GetX(),py=p.GetY(),pz=p.GetZ();
  truck.position.set(px,py,pz);truck.rotationQuaternion.copyFrom(bq);
  const vC=V();let spin=0;
@@ -921,7 +927,7 @@ function frame(now){
    const amt=!hc2?0:S0.fx?clamp(spd/14,0,1)*(.3+.7*clamp(sl,0,1)):clamp((sl-.3)/.5,0,1)*clamp(spd/4+T.throttle*.5,0,1);fx.ps.emitRate=amt*55*fxK;fx.ps.updateSpeed=.02*(slow?.5:1)}}
  // brake / reverse lamps
  {const bk=!hold&&(IN.brk>.1||IN.hand>0),rv=curG<0,ls=(bk?'b':'n')+(rv?'r':'');if(lampT&&ls!==lampState){lampState=ls;lampT.emissiveColor=bk?C3(1,.1,.06):rv?C3(.75,.7,.6):C3(.28,.03,.02)}}
- syncDyn();AU.ts=slow?.25:1;if(USE_PUFF)puffUpdate(hold?0:dt*TS);AU.up(T,hold);
+ syncDyn();AU.up(T,hold);
  // camera
  const vv=[v.GetX(),v.GetY(),v.GetZ()];
  if(state==='menu'||state==='boot'){orbit+=dt*.12;cam.upVector.set(0,1,0);cam.position.set(px+Math.sin(orbit)*9,py+3,pz+Math.cos(orbit)*9);cam.setTarget(new BABYLON.Vector3(px,py+.8,pz))}
@@ -954,7 +960,6 @@ for(let i=0;i<4;i++){scene.render();await Promise.race([new Promise(r=>requestAn
 prog(100,'Ready');await new Promise(r=>setTimeout(r,250));
 let renderErr=0;engine.runRenderLoop(()=>{const now=performance.now(),cap=S.fps?1000/S.fps:0;if((state==='gallery'&&!galLive)||state==='menu')return;if(cap&&now-last<cap-2)return;last=now;try{frame(now)}catch(e){if(!frame.err){frame.err=1;console.error('WebNG frame error:',e);toast('Error: '+String(e&&e.message||e).slice(0,100))}}try{scene.render();renderErr=0}catch(e){if(++renderErr===3){renderErr=0;console.error('Render error',e);const em=String(e&&e.message||e).slice(0,70);if(fxLevel<2){fxLevel++;if(fxLevel===1&&gpuMode==='WebGPU'){try{skyD.material=mkGrad()}catch(e3){}}toast('Render error: '+em+'. Simplifying effects (level '+fxLevel+')');try{gfx()}catch(e2){}}else if(gpuMode==='WebGPU'){S.renderer='webgl';save();toast('WebGPU failed: '+em+'. WebGL will be used next time freeroam starts')}else{S.preset='Low';S.shadows=false;try{gfx()}catch(e2){}toast('Render error: '+em)}}}});
 addEventListener('resize',()=>engine.resize());
-window.WNG={scene,engine,G,sg:()=>sg,twoSided:b=>scene.materials.forEach(m=>{if('twoSidedLighting' in m)m.twoSidedLighting=b})};   /* debugging: WNG.twoSided(false) in this frame's console if WebGPU lighting still looks off */
 gameReady=true;$('load').hidden=true;if(MODE==='gallery')galOpen();else act.play();if(MODE==='world')notify('WNG_READY');
 })();
 </script></body></html>
