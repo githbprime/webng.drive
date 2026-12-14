@@ -27,10 +27,10 @@ def dist(a, b): return math.dist(P(a), P(b))
 
 # beam presets: k, damp, deform, strength  (values may be $variables)
 PRE = dict(
-    frame=(1.2e6, 350, 110e3, 520e3), frontrail=(1.0e6, 300, 52e3, 300e3),
-    cab=(8e5, 250, 42e3, 170e3), cage=(1.2e6, 300, 90e3, 320e3),
-    panel=(3e5, 80, 8e3, 36e3), attach=(3e5, 90, '$attDef', '$attStr'),
-    mount=(5e5, 160, 40e3, 130e3), rigid=(2e6, 220, 140e3, 450e3), arm=(1.4e6, 200, 24e3, 55e3), tower=(9e5, 250, 70e3, 200e3),
+    frame=(1.2e6, 350, 110e3, 520e3), frontrail=(1.0e6, 300, 80e3, 330e3),
+    cab=(8e5, 250, 75e3, 260e3), cage=(1.2e6, 300, 90e3, 320e3),
+    panel=(3e5, 80, 14e3, 50e3), attach=(3e5, 90, '$attDef', '$attStr'),
+    mount=(5e5, 160, 70e3, 190e3), rigid=(2e6, 220, 140e3, 450e3), arm=(1.4e6, 200, 50e3, 110e3), tower=(9e5, 250, 110e3, 280e3),
     hanger=(2e5, 60, 3e3, 7e3), pipe=(3e5, 80, 5e3, 14e3), tie=(1.0e6, 200, 26e3, 60e3), bump=(4e5, 120, 20e3, 70e3))
 
 def B(a, b, pre, g=None):
@@ -66,14 +66,17 @@ for i in range(len(FZ) - 1):
 # ---------------------------------------------------------------- front suspension, double wishbone with a hydro tie rod
 for sn, s in S.items():
     zf = 1.608
-    N(f'lmf{sn}', s * .5, -.46, 1.95, 'sus', 6); N(f'lmr{sn}', s * .5, -.46, 1.25, 'sus', 6)
-    N(f'umf{sn}', s * .56, 0.0, 1.85, 'sus', 5); N(f'umr{sn}', s * .56, 0.0, 1.35, 'sus', 5); N(f'st{sn}', s * .60, .12, 1.62, 'sus', 5); N(f'rk{sn}', s * .39, -.28, 1.40, 'sus', 14)
+    # equal-length parallel wishbones (um at the frame rail x): no camber change over travel and stiff against side loads
+    N(f'lmf{sn}', s * .5, '-.46' + LIFT, 1.95, 'sus', 6); N(f'lmr{sn}', s * .5, '-.46' + LIFT, 1.25, 'sus', 6)   # drop brackets: the wishbone pivots go down with the lift so the arms stay level
+    N(f'umf{sn}', s * .50, '-.08' + LIFT, 1.85, 'sus', 5); N(f'umr{sn}', s * .50, '-.08' + LIFT, 1.35, 'sus', 5); N(f'st{sn}', s * .60, .12, 1.62, 'sus', 5); N(f'rk{sn}', s * .39, -.42, 1.65, 'sus', 14)
     g = 'wF' + sn
     N(f'hi{sn}', sx(s, .62), '-.40' + LIFT, zf, g, 11, 0); N(f'ho{sn}', sx(s, .92), '-.40' + LIFT, zf, g, 13, 0)
-    N(f'kt{sn}', sx(s, .775), '-.12' + LIFT, 1.62, g, 5, 0); N(f'kb{sn}', sx(s, .77), '-.64' + LIFT, 1.60, g, 6, 0); N(f'ka{sn}', sx(s, .66), '-.46' + LIFT, 1.46, g, 8, 0)
+    N(f'kt{sn}', sx(s, .775), '-.12' + LIFT, 1.62, g, 5, 0); N(f'kb{sn}', sx(s, .77), '-.50' + LIFT, 1.60, g, 6, 0); N(f'ka{sn}', sx(s, .66), '-.46' + LIFT, 1.46, g, 8, 0)
     sus = [f'lmf{sn}', f'lmr{sn}', f'umf{sn}', f'umr{sn}', f'st{sn}', f'rk{sn}']
     for n in sus:
         if n != f'rk{sn}': knn(n, ftop + fbot, 4, 'tower', 'sus')
+    for n in (f'umf{sn}', f'umr{sn}', f'st{sn}'): knn(n, [x for x in ftop + fbot if x[2] != sn], 3, 'tower', 'sus')   # brace the towers across the frame width: one rail plane alone lets them swing inboard under load
+    for n in (f'lmf{sn}', f'lmr{sn}'): knn(n, [x for x in fbot if x[2] != sn], 2, 'tower', 'sus')
     knn(f'rk{sn}', ftop + fbot + [f'lmf{sn}', f'lmr{sn}'], 6, 'rigid', 'sus')
     pairs([f'umf{sn}', f'umr{sn}', f'st{sn}'], 'tower', 'sus'); pairs([f'lmf{sn}', f'lmr{sn}', f'rk{sn}'], 'tower', 'sus')
     N(f'kf{sn}', sx(s, .77), '-.40' + LIFT, zf + .20, g, 3.5, 0)   # caliper node ahead of the hub: keeps the knuckle from being a flat mechanism
@@ -82,7 +85,7 @@ for sn, s in S.items():
     beams.append((f'kb{sn}', f'st{sn}', 'shockF', g)); beams.append((f'ka{sn}', f'rk{sn}', 'hydro' + sn, 'steer'))
     seen.add((min(f'kb{sn}', f'st{sn}'), max(f'kb{sn}', f'st{sn}'))); seen.add((min(f'ka{sn}', f'rk{sn}'), max(f'ka{sn}', f'rk{sn}')))
     # second, front tie rod (kf -> rkf) working against the first: a push-pull pair, so the steering stays stiff at any travel
-    N(f'rkf{sn}', s * .50, -.22, 1.748, 'sus', 14)
+    N(f'rkf{sn}', s * .50, -.36, 1.50, 'sus', 14)
     knn(f'rkf{sn}', ftop + fbot + [f'lmf{sn}', f'umf{sn}'], 6, 'rigid', 'sus'); B(f'rkf{sn}', f'rk{sn}', 'rigid', 'sus')
     beams.append((f'kf{sn}', f'rkf{sn}', 'hydro' + sn + 'B', 'steer'))
     B(f'ho{sn}', f'umf{sn}' if False else f'lmr{sn}', 'arm', g) if False else None
@@ -98,7 +101,7 @@ N('dn', 0, '-.40' + LIFT, zr + .32, 'diff', 8, 0)
 for sn, s_ in S.items(): N(f'bk{sn}', sx(s_, .77), '-.62' + LIFT, zr + .12, 'wR' + sn, 5, 0)   # brake backing plates: take the axle line out of a straight row so it cannot swing in z or roll
 ax = ['hL', 'hiLr', 'hR', 'hiRr', 'dc', 'dt', 'dn', 'bkL', 'bkR']; pairs(ax, 'rigid', 'diff')
 for sn, s in S.items():
-    knn(f'rst{sn}', ftop, 3, 'tower', 'sus')
+    knn(f'rst{sn}', ftop, 3, 'tower', 'sus'); knn(f'rst{sn}', [x for x in ftop + fbot if x[2] != sn], 3, 'tower', 'sus')
     beams.append((f'hi{sn}r', f'rst{sn}', 'shockR', 'wR' + sn)); seen.add((min(f'hi{sn}r', f'rst{sn}'), max(f'hi{sn}r', f'rst{sn}')))
     B(f'hi{sn}r', f'f4{sn}b', 'arm', 'wR' + sn); B('dt', f'f4{sn}t', 'arm', 'diff')
 B('hL', 'f5Rb', 'arm', 'wRL'); B('hR', 'f5Lb', 'arm', 'wRR'); B('dc', 'f5Lt', 'arm', 'diff'); B('dc', 'f5Rt', 'arm', 'diff')
@@ -126,6 +129,7 @@ for i in range(3):
     for s_ in 'LR': knn(f'cl{i}{s_}', ftop, 3, 'mount', 'cab')
 call = [n for i in range(3) for n in cab(i)]
 for n in [x for x in call if x.startswith('cs')]: knn(n, ftop, 3, 'mount', 'cab')
+pairs(cab(0) + cab(2), 'cab', 'cab')   # bracing between the first and last cab sections
 for i in range(3):
     for s in 'LR': 
         for j in range(3):
@@ -146,7 +150,7 @@ for sn, s in S.items():
     N(f'dda{sn}', s * .95, .05, .45, g, 4); N(f'ddb{sn}', s * .95, .05, -.25, g, 4); N(f'ddc{sn}', s * .95, .48, .45, g, 3.5); N(f'ddd{sn}', s * .95, .48, -.25, g, 3.5); N(f'dde{sn}', s * .84, .28, .1, g, 3)
     dn = [f'dd{c}{sn}' for c in 'abcde']; pairs(dn, 'panel', g)
     cands = [f'cs{i}{sn}' for i in range(3)] + [f'cb{i}{sn}' for i in range(3)]
-    for n in dn: knn(n, cands, 3, 'attach', g)
+    for n in (dn[0], dn[2], dn[1]): knn(n, cands, 3, 'attach', g)   # hinge points at the front edge (dda, ddc), latch at the rear (ddb)
     Q(dn[0], dn[1], dn[3], dn[2], g)
 
 # ---------------------------------------------------------------- hood, fenders, grille, bumpers
@@ -195,7 +199,8 @@ for sn, s in S.items():
 for sx_, y in [(.6, .30), (-.6, .30), (.6, -.05), (-.6, -.05)]: pass
 for k, (x, y) in enumerate([(.6, .30), (-.6, .30), (.6, -.05), (-.6, -.05)]): N(f'tg{k}', x, y, -2.78, 'tailgate', 4.5)
 pairs([f'tg{k}' for k in range(4)], 'panel', 'tailgate'); Q('tg1', 'tg0', 'tg2', 'tg3', 'tailgate')
-for k in range(4): knn(f'tg{k}', ['bf30', 'bf31', 'bf32', 'bwL' if False else 'bw3L', 'bw3R', 'bm3L', 'bm3R', 'rb0', 'rb1', 'rb2'], 3, 'attach', 'tailgate')
+for k in (2, 3): knn(f'tg{k}', ['bf30', 'bf31', 'bf32', 'bm3L', 'bm3R', 'rb0', 'rb1', 'rb2'], 3, 'attach', 'tailgate')   # bottom hinges
+for k in (0, 1): knn(f'tg{k}', ['bw3L', 'bw3R', 'bm3L', 'bm3R'], 2, 'attach', 'tailgate')   # top latches
 
 # ---------------------------------------------------------------- engine, radiator, gearbox, tank, exhaust
 N('e1', .28, .08, 1.55, 'eng', 75); N('e2', -.28, .08, 1.55, 'eng', 75); N('e3', 0, -.02, 1.1, 'eng', 75); pairs(['e1', 'e2', 'e3'], 'rigid', 'eng')
@@ -213,12 +218,9 @@ for n in ['x1', 'x2', 'x3']: knn(n, [f for f in fbot if f.endswith('b') and 'R' 
 
 # ---------------------------------------------------------------- panel attachments to the body
 cabn = [n for n in order if nodes[n]['g'] == 'cab']; frn = ftop + fbot
-for i in range(3):
-    for j in range(3):
-        n = f'ho{i}{j}'
-        if i == 0: knn(n, cabn + [f'fdL3', 'fdR3', 'fdL4', 'fdR4'], 4, 'attach', 'hood')
-        elif i == 1: knn(n, [f'fdL3', 'fdR3', f'fdL2', 'fdR2', 'ho00', 'ho02'] + [g for g in order if g.startswith('gr') or g.startswith('r1') or g.startswith('r2')], 2, 'attach', 'hood')
-        else: knn(n, [g for g in order if g.startswith('gr')] + ['fdL2', 'fdR2', 'fdL1', 'fdR1'], 3, 'attach', 'hood')
+# hood: two hinge points at the rear edge (to the cowl/cab) and one latch at the front (to the grille and radiator support)
+for n in ('ho00', 'ho02'): knn(n, cabn + ['fdL4', 'fdR4'], 3, 'attach', 'hood')
+knn('ho21', [g for g in order if g.startswith('gr')] + ['r1', 'r2'], 3, 'attach', 'hood')
 for sn in 'LR':
     for k in range(1, 6): knn(f'fd{sn}{k}', frn + cabn + [f'umf{sn}', f'umr{sn}', f'st{sn}'], 3, 'mount', 'fender' + sn)
 for n in [g for g in order if g.startswith('gr')]: knn(n, frn + ['r1', 'r2', 'e1', 'e2'], 3, 'mount', 'grille')
@@ -276,9 +278,9 @@ def emit_beams():
     for a, b, pre, g in beams:
         groups.setdefault((pre, g), []).append((a, b))
     for (pre, g), lst in groups.items():
-        if pre == 'shockF': mod = {"beamType": "|BOUNDED", "beamSpring": "$kF", "beamDamp": "$cF", "beamPreload": "$preF", "beamDroop": .07, "beamBump": .22, "beamLimitSpring": 400000, "beamDeform": 60000, "beamStrength": 140000}
-        elif pre == 'shockR': mod = {"beamType": "|BOUNDED", "beamSpring": "$kR", "beamDamp": "$cR", "beamPreload": "$preR", "beamDroop": .07, "beamBump": .21, "beamLimitSpring": 400000, "beamDeform": 60000, "beamStrength": 140000}
-        elif pre.startswith('hydro'): mod = {"beamType": "|HYDRO", "hydro": "steer" + pre[5], "hydroRange": (-.05 if pre.endswith('B') else .05), "beamSpring": 1000000, "beamDamp": 200, "beamDeform": 26000, "beamStrength": 60000}
+        if pre == 'shockF': mod = {"beamType": "|BOUNDED", "beamSpring": "$kF", "beamDamp": "$cF", "beamPreload": "$preF", "beamDroop": .07, "beamBump": .22, "beamLimitSpring": 400000, "beamDeform": 90000, "beamStrength": 200000}
+        elif pre == 'shockR': mod = {"beamType": "|BOUNDED", "beamSpring": "$kR", "beamDamp": "$cR", "beamPreload": "$preR", "beamDroop": .07, "beamBump": .21, "beamLimitSpring": 400000, "beamDeform": 90000, "beamStrength": 200000}
+        elif pre.startswith('hydro'): mod = {"beamType": "|HYDRO", "hydro": "steer" + pre[5], "hydroRange": (-.05 if pre.endswith('B') else .05), "beamSpring": 1000000, "beamDamp": 200, "beamDeform": 60000, "beamStrength": 130000}
         elif pre == 'cageif': k, c, d, s = PRE['cage']; mod = {"if": "$cage", "beamSpring": k, "beamDamp": c, "beamDeform": d, "beamStrength": s}
         else: k, c, d, s = PRE[pre]; mod = {"beamSpring": k, "beamDamp": c, "beamDeform": d, "beamStrength": s}
         mod = dict(mod); mod["group"] = g
