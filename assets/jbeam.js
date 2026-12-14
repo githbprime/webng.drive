@@ -81,11 +81,22 @@ JB.compile = function (def, userVars, opt) {
         hyd: o.hydro || null, hr: num(o.hydroRange === undefined ? .1 : o.hydroRange), g: grp(o.group || nodes[a].g >= 0 && groups[nodes[a].g].name), name: o.name || '' });
     } }
   const nb0 = B.length;
-  /* stability: an explicit step needs (k_sum/m)*dt^2 below ~cfl^2, so limit each beam by the lighter end's share */
-  const deg = new Int32Array(nn), ksum = new Float64Array(nn); for (const b of B) { deg[b.a]++; deg[b.b]++; }
-  let clamped = 0;
-  for (const b of B) { const ma = nodes[b.a].m / deg[b.a], mb = nodes[b.b].m / deg[b.b], kmax = cfl * cfl / (dt * dt) * Math.min(ma, mb) * 0.5; if (b.k > kmax) { b.k = kmax; clamped++; } ksum[b.a] += b.k; ksum[b.b] += b.k;
-    const me = nodes[b.a].m * nodes[b.b].m / (nodes[b.a].m + nodes[b.b].m), cmax = 0.7 * me / dt; if (b.ty !== BT.bounded && b.ty !== BT.hydro) { const cf = 2 * (opt.zeta || .16) * Math.sqrt(b.k * me); if (b.c < cf) b.c = cf; } if (b.c > cmax) b.c = cmax; if (b.lk > b.k * 4 && b.ty === BT.bounded) { /* bump stops stay stiff but stable */ b.lk = Math.min(b.lk, cfl * cfl / (dt * dt) * Math.min(ma, mb) * 0.5); } }
+  /* stability: an explicit step needs (ksum/m)*dt^2 below a limit at every node.
+     v4 'node budget': every node may carry ksum/m <= budget/dt^2; a node over its budget scales ALL its beams by the same factor (their stiffness ratios survive), a beam takes the smaller factor of its two ends.
+     The old rule gave each beam only an equal share (m/degree) of the lighter end, which starved dense, light clusters (frame, cab, knuckles) and made the truck jelly. opt.stab = 'old' restores it. */
+  const deg = new Int32Array(nn); for (const b of B) { deg[b.a]++; deg[b.b]++; }
+  let clamped = 0; const dt2 = dt * dt, zeta = opt.zeta === undefined ? .12 : opt.zeta, budget = opt.budget || 1.6;
+  if (opt.stab === 'old') {
+    for (const b of B) { const ma = nodes[b.a].m / deg[b.a], mb = nodes[b.b].m / deg[b.b], kmax = cfl * cfl / dt2 * Math.min(ma, mb) * 0.5; if (b.k > kmax) { b.k = kmax; clamped++; } }
+  } else {
+    const ks = new Float64Array(nn), sc = new Float64Array(nn).fill(1);
+    for (const b of B) { ks[b.a] += b.k; ks[b.b] += b.k; }
+    for (let i = 0; i < nn; i++) { const r = ks[i] * dt2 / nodes[i].m; if (r > budget) sc[i] = budget / r; }
+    for (const b of B) { const s = Math.min(sc[b.a], sc[b.b]); if (s < 1) { b.k *= s; clamped++; } }
+  }
+  const ksum = new Float64Array(nn); for (const b of B) { ksum[b.a] += b.k; ksum[b.b] += b.k; }
+  for (const b of B) { const ma = nodes[b.a].m / deg[b.a], mb = nodes[b.b].m / deg[b.b];
+    const me = nodes[b.a].m * nodes[b.b].m / (nodes[b.a].m + nodes[b.b].m), cmax = 0.7 * me / dt; if (b.ty !== BT.bounded && b.ty !== BT.hydro) { const cf = 2 * zeta * Math.sqrt(b.k * me); if (b.c < cf) b.c = cf; } if (b.c > cmax) b.c = cmax; if (b.lk > b.k * 4 && b.ty === BT.bounded) { /* bump stops stay stiff but stable */ b.lk = Math.min(b.lk, cfl * cfl / dt2 * Math.min(ma, mb) * 0.5); } }
   const nb = B.length, C = { nn, nb, dt, vars, names: nodes.map(n => n.name), idx, nclamped: clamped };
   C.rx = new Float64Array(nn * 3); C.mass = new Float64Array(nn); C.invm = new Float64Array(nn); C.ng = new Int32Array(nn); C.col = new Uint8Array(nn); C.rad = new Float64Array(nn); C.fr = new Float64Array(nn);
   nodes.forEach((n, i) => { C.rx[i * 3] = n.x; C.rx[i * 3 + 1] = n.y; C.rx[i * 3 + 2] = n.z; C.mass[i] = n.m; C.invm[i] = 1 / n.m; C.ng[i] = n.g; C.col[i] = n.col; C.rad[i] = n.rad; C.fr[i] = n.fr; });
@@ -219,9 +230,12 @@ class Soft {
     this.x = new Float64Array(n * 3); this.v = new Float64Array(n * 3); this.f = new Float64Array(n * 3);
     this.l0 = new Float64Array(m); this.alive = new Uint8Array(m); this.hyd = new Float64Array(Math.max(1, C.hydNames.length)); this.hydT = new Float64Array(Math.max(1, C.hydNames.length));
     this.broken = []; this.hits = []; this.simT = 0; this.q = [0, 0, 0, 1]; this.pos = [0, 0, 0]; this.com = [0, 0, 0]; this.c0 = [0, 0, 0];
-    this.cdn = 0.5 * 1.2 * (opt0.cda) / n; this.groundMu = .55; this.tmp = new Float64Array(16); this.nrm = [0, 1, 0]; this.tv = new Float64Array(9); this.qb = new Float64Array(3); this.wb = new Float64Array(3);
+    this.cdn = 0.5 * 1.2 * (opt0.cda) / n; this.groundMu = .55; this.tmp = new Float64Array(16); this.nrm = [0, 1, 0]; this.tv = new Float64Array(12); this.qb = new Float64Array(3); this.wb = new Float64Array(3);
     this.coreIdx = []; for (const g of C.core) for (const i of C.groups[g].nodes) this.coreIdx.push(i); this.coreIdx = Int32Array.from(this.coreIdx);
     let M = 0, cx = 0, cy = 0, cz = 0; for (const i of this.coreIdx) { M += C.mass[i]; cx += C.mass[i] * C.rx[i * 3]; cy += C.mass[i] * C.rx[i * 3 + 1]; cz += C.mass[i] * C.rx[i * 3 + 2]; } this.cM = M; this.c0 = [cx / M, cy / M, cz / M];
+    /* body damping: pulls every node's velocity toward the rigid motion of the core (centre-of-mass velocity + spin), so structural wobble dies out without slowing the truck itself.
+       Wheel groups and the axle are left out (they move on the suspension). gdamp = 1/s, 0 turns it off. */
+    this.gdamp = 16; this.gmask = new Uint8Array(n); for (let i = 0; i < n; i++) { const nm = C.groups[C.ng[i]].name; this.gmask[i] = /^w[FR][LR]$|^diff$/.test(nm) ? 0 : 1; }
     this.extra = null; this.drag = null; this.reset(0, 0, 0, 0);
   }
   /* model origin goes to (px,py,pz), rotated by yaw; all damage is wiped */
@@ -268,6 +282,22 @@ class Soft {
   }
   /* force a group's attach beams to snap (panels falling off on purpose) */
   release(g) { const at = this.C.groups[g].attach; for (const b of at) if (this.alive[b]) { this.alive[b] = 0; this.broken.push(b); } }
+  /* rigid-body motion of the core nodes: centre-of-mass velocity and angular velocity (omega = I^-1 L) */
+  rigidVel(out) {
+    const x = this.x, v = this.v, ci = this.coreIdx, mass = this.C.mass; let M = 0, cx = 0, cy = 0, cz = 0, vx = 0, vy = 0, vz = 0;
+    for (let k = 0; k < ci.length; k++) { const i = ci[k], m = mass[i], j = i * 3; M += m; cx += m * x[j]; cy += m * x[j + 1]; cz += m * x[j + 2]; vx += m * v[j]; vy += m * v[j + 1]; vz += m * v[j + 2]; }
+    cx /= M; cy /= M; cz /= M; vx /= M; vy /= M; vz /= M;
+    let Lx = 0, Ly = 0, Lz = 0, xx = 0, yy = 0, zz = 0, xy = 0, xz = 0, yz = 0;
+    for (let k = 0; k < ci.length; k++) { const i = ci[k], m = mass[i], j = i * 3, rx = x[j] - cx, ry = x[j + 1] - cy, rz = x[j + 2] - cz, ux = v[j] - vx, uy = v[j + 1] - vy, uz = v[j + 2] - vz;
+      Lx += m * (ry * uz - rz * uy); Ly += m * (rz * ux - rx * uz); Lz += m * (rx * uy - ry * ux);
+      xx += m * rx * rx; yy += m * ry * ry; zz += m * rz * rz; xy += m * rx * ry; xz += m * rx * rz; yz += m * ry * rz; }
+    const Ixx = yy + zz, Iyy = xx + zz, Izz = xx + yy, a = Ixx, b = -xy, c = -xz, d = Iyy, e = -yz, f = Izz;   // symmetric inertia [[a,b,c],[b,d,e],[c,e,f]]
+    const A = d * f - e * e, Bc = c * e - b * f, Cc = b * e - c * d, det = a * A + b * Bc + c * Cc;
+    let wx = 0, wy = 0, wz = 0;
+    if (Math.abs(det) > 1e-9) { const D = a * f - c * c, E = b * c - a * e, F = a * d - b * b;
+      wx = (A * Lx + Bc * Ly + Cc * Lz) / det; wy = (Bc * Lx + D * Ly + E * Lz) / det; wz = (Cc * Lx + E * Ly + F * Lz) / det; }
+    out[0] = cx; out[1] = cy; out[2] = cz; out[3] = vx; out[4] = vy; out[5] = vz; out[6] = wx; out[7] = wy; out[8] = wz;
+  }
   step(dt) {
     const C = this.C, nn = C.nn, nb = C.nb, x = this.x, v = this.v, f = this.f, ba = C.ba, bb = C.bb, bt = C.bt, bk = C.bk, bc = C.bc, bdef = C.bdef, bstr = C.bstr, l0 = this.l0, al = this.alive, mass = C.mass, bl0 = C.bl0;
     for (let i = 0; i < nn; i++) { const k = i * 3; f[k] = 0; f[k + 1] = -9.81 * mass[i]; f[k + 2] = 0; }
@@ -288,6 +318,9 @@ class Soft {
       f[a3] += fx; f[a3 + 1] += fy; f[a3 + 2] += fz; f[b3] -= fx; f[b3 + 1] -= fy; f[b3 + 2] -= fz;
     }
     if (this.extra) this.extra(dt);
+    if (this.gdamp > 0) { const r = this._rv || (this._rv = new Float64Array(9)); this.rigidVel(r); const g = this.gdamp, gm = this.gmask, cx = r[0], cy = r[1], cz = r[2], vx = r[3], vy = r[4], vz = r[5], wx = r[6], wy = r[7], wz = r[8];
+      for (let i = 0; i < nn; i++) { if (!gm[i]) continue; const k = i * 3, rx = x[k] - cx, ry = x[k + 1] - cy, rz = x[k + 2] - cz, m = g * mass[i];
+        f[k] -= m * (v[k] - vx - (wy * rz - wz * ry)); f[k + 1] -= m * (v[k + 1] - vy - (wz * rx - wx * rz)); f[k + 2] -= m * (v[k + 2] - vz - (wx * ry - wy * rx)); } }
     const dg = this.drag;   // Ctrl+drag in the page: a spring pulls one node toward a point (force-limited so it nudges, not teleports)
     if (dg) { const k = dg.i * 3; let fx = dg.k * (dg.x - x[k]) - 300 * v[k], fy = dg.k * (dg.y - x[k + 1]) - 300 * v[k + 1], fz = dg.k * (dg.z - x[k + 2]) - 300 * v[k + 2]; const m = Math.sqrt(fx * fx + fy * fy + fz * fz), lim = dg.max; if (m > lim) { const q = lim / m; fx *= q; fy *= q; fz *= q; } f[k] += fx; f[k + 1] += fy; f[k + 2] += fz; }
     const cd = this.cdn, invm = C.invm;
