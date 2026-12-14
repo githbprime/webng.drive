@@ -19,13 +19,14 @@ class SimpleEngine {
     else if (inp.ign && !inp.blocked && inp.live) { this.cr += dt; this.omega = Math.max(this.omega, E.startRpm / 9.549); if (this.cr > .7) { this.run = true; this.cr = 0; this.st = 0; } } else this.cr = 0;
     const idleT = this.run ? clamp(.07 + (E.idle - rpm) * .0014, 0, .45) : 0;
     this.thrEff = this.run ? Math.max(inp.thr, idleT) : 0;
-    const gas = this.run ? this.peak * E.torqueScale * this.tq(rpm) * this.thrEff * inp.pf : 0;
+    if (rpm > E.redline) this.cut = true; else if (rpm < E.redline - 180) this.cut = false;   // rev limiter: fuel cut
+    const gas = this.run && !this.cut ? this.peak * E.torqueScale * this.tq(rpm) * this.thrEff * inp.pf : 0;
     const fric = 9 + .035 * this.omega + (1 - this.thrEff) * (14 + .03 * this.omega) * (this.run ? 1 : 1.6);
     this.tFree = gas - fric * Math.sign(this.omega || 1) * Math.min(1, this.omega * 4);
     this.rpm = rpm; this.thrOut = this.run ? Math.max(inp.thr, idleT) : 0;
   }
   advance(dt, load) { this.omega = Math.max(0, this.omega + (this.tFree - load) / this.J * dt); this.rpm = this.omega * 9.549; }
-  reset() { this.omega = 0; this.run = true; this.cr = 0; this.st = 0; this.events.length = 0; }
+  reset() { this.cut = false; this.omega = 0; this.run = true; this.cr = 0; this.st = 0; this.events.length = 0; }
   setRpm(r) { this.omega = r / 9.549; }
 }
 
@@ -152,10 +153,10 @@ class Vehicle {
       S.om = om; let fx = -Cs * (vlong - om * Rw), fy = -Cs * vlat;
       // stick anchor: a braked, nearly stopped wheel holds with a spring instead of creeping
       if (Math.abs(om) < .25 && Math.abs(vlong) < .7 && Math.abs(vlat) < .7 && Tb > 0) {
-        if (!S.anch) { S.anch = 1; S.ax = px; S.ay = py; S.az = pz; }
-        const ex = px - S.ax, ey = py - S.ay, ez = pz - S.az, en = ex * nx + ey * ny + ez * nz, ex_ = ex - en * nx, ey_ = ey - en * ny, ez_ = ez - en * nz;
+        if (!S.anch) { S.anch = 1; S.qx = px; S.qy = py; S.qz = pz; }
+        const ex = px - S.qx, ey = py - S.qy, ez = pz - S.qz, en = ex * nx + ey * ny + ez * nz, ex_ = ex - en * nx, ey_ = ey - en * ny, ez_ = ez - en * nz;
         const kx = 1.6e6 * (Fz / 4000 + .2), gx = -kx * (ex_ * lx + ey_ * ly + ez_ * lz) - 900 * vlong, gy = -kx * (ex_ * mx + ey_ * my + ez_ * mz) - 900 * vlat, gm = Math.sqrt(gx * gx + gy * gy), lim = mu * Fz * .95;
-        if (gm > lim) { const sc = lim / gm; S.ax += (ex_ * (1 - sc)); S.ay += (ey_ * (1 - sc)); S.az += (ez_ * (1 - sc)); fx = gx * sc; fy = gy * sc; } else { fx = Math.min(gx, 0) === gx || true ? gx : 0; fy = gy; }
+        if (gm > lim) { const sc = lim / gm; S.qx += (ex_ * (1 - sc)); S.qy += (ey_ * (1 - sc)); S.qz += (ez_ * (1 - sc)); fx = gx * sc; fy = gy * sc; } else { fx = Math.min(gx, 0) === gx || true ? gx : 0; fy = gy; }
         fx = clamp(fx, -.5 * m12 / dt * Math.abs(vlong) - 4000, .5 * m12 / dt * Math.abs(vlong) + 4000);
       } else S.anch = 0;
       const fm = Math.sqrt(fx * fx + fy * fy), lim2 = mu * Fz; if (fm > lim2 && fm > 0) { fx *= lim2 / fm; fy *= lim2 / fm; }
