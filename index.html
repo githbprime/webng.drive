@@ -715,7 +715,7 @@ function nvBuild(){const nn=JC.nn,nb=JC.nb,mk=(n,d,c)=>{const m=BABYLON.MeshBuil
  NV.lines=BABYLON.MeshBuilder.CreateLineSystem('nvl',{lines:NV.lp,colors:NV.lc,updatable:true},scene);NV.lines.isPickable=false;NV.lines.alwaysSelectAsActiveMesh=true;NV.lines.renderingGroupId=1;
  try{scene.setRenderingAutoClearDepthStencil(1,true,true,true)}catch(e){}}
 function nvScreen(){const r=canvas.getBoundingClientRect(),W=engine.getRenderWidth(),H=engine.getRenderHeight();return[(NV.mx-r.left)*W/r.width,(NV.my-r.top)*H/r.height,W,H]}
-function nvUpdate(){const want=state==='play'&&!!(K.ControlLeft||K.ControlRight);
+function nvUpdate(){const want=state==='play'&&!!(K.ShiftLeft||K.ShiftRight);
  if(want!==NV.on){NV.on=want;PW.postMessage({t:'nodes',on:want?1:0});if(NV.mesh){NV.mesh.setEnabled(want);NV.lines.setEnabled(want);NV.hl.setEnabled(want)}if(!want&&NV.drag!==null){NV.drag=null;PW.postMessage({t:'drag',i:-1})}}
  if(!want||!NV.pos)return;if(!NV.mesh)nvBuild();
  const P=NV.pos,nn=JC.nn,nb=JC.nb,st=NV.st;for(let i=0;i<nn;i++){NV.mtx[i*16+12]=P[i*3];NV.mtx[i*16+13]=P[i*3+1];NV.mtx[i*16+14]=P[i*3+2]}NV.mesh.thinInstanceBufferUpdated('matrix');
