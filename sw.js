@@ -3,13 +3,15 @@
    2. Images (and the other big assets) are served from the cache instantly and refreshed in the background with a cheap
       conditional request, so they no longer reload on every visit and new versions show up on the next launch.
    3. It also adds the COOP/COEP headers (this file replaces coi-serviceworker.js), so SharedArrayBuffer stays available on GitHub Pages.
+   4. v3: the physics worker, the JBeam solver, the vehicle layer and the .jbeam file are fetched network-first, so a new build never runs against stale code.
    Bump VER whenever you want every player to drop the old cache. */
-const VER = 'v2';
+const VER = 'v3';
 const CACHE = 'webng-' + VER;
 const PRECACHE = [
   './', 'index.html', 'assets/engine-worklet.js',
+  'assets/physics-worker.js', 'assets/jbeam.js', 'assets/vehicle.js', 'assets/jbeam/b150.jbeam',
   'assets/webng_truck.glb', 'assets/webngdrive-soundtrack.mp3',
-  'assets/vendor/babylon.js', 'assets/vendor/jolt-physics.wasm-compat.js', 'assets/vendor/jolt-physics.wasm',
+  'assets/vendor/babylon.js',
   'assets/vendor/twgsl.js', 'assets/vendor/twgsl.wasm',
   ...['menu-background', 'loading-bg', 'level-westcoast', 'dust-particle', 'smoke-particle',
     'tile-freeroam', 'tile-quickstart', 'tile-splitscreen', 'tile-career', 'tile-gameplay', 'tile-rally', 'tile-more',
@@ -52,7 +54,7 @@ async function ranged(req, res) {
   return coi(new Response(buf.slice(s, en + 1), { status: 206, statusText: 'Partial Content', headers: h }));
 }
 
-/* pages and the worklet: network first (so updates arrive at once), cache when offline */
+/* pages, scripts and the soft-body definition: network first (so updates arrive at once), cache when offline */
 async function networkFirst(req) {
   const cache = await caches.open(CACHE);
   const net = fetch(req).then(r => { if (r && r.ok) cache.put(req, r.clone()); return r; });
@@ -91,6 +93,7 @@ async function head(req) {
   try { return coi(await fetch(req)); } catch (err) { return new Response(null, { status: 504 }); }
 }
 
+const LIVE = /(\/|^)(index\.html|engine-worklet\.js|physics-worker\.js|jbeam\.js|vehicle\.js|[^/]+\.jbeam)$/;
 self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.cache === 'only-if-cached' && r.mode !== 'same-origin') return;
@@ -99,6 +102,6 @@ self.addEventListener('fetch', e => {
   if (r.method !== 'GET') return;
   if (!same) { e.respondWith(crossOrigin(r)); return; }
   const p = u.pathname;
-  if (r.mode === 'navigate' || p.endsWith('/') || p.endsWith('/index.html') || p.endsWith('engine-worklet.js')) e.respondWith(networkFirst(r));
+  if (r.mode === 'navigate' || p.endsWith('/') || LIVE.test(p)) e.respondWith(networkFirst(r));
   else e.respondWith(staleWhileRevalidate(e));
 });
