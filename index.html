@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Overpass:ital,wght@0,400;0,600;0,700;0,800;1,700;1,800&display=swap" rel="stylesheet">
 <script>if('serviceWorker' in navigator&&isSecureContext&&!/[?&]mode=/.test(location.search)){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{if(!navigator.serviceWorker.controller&&!sessionStorage.getItem('wsw')){sessionStorage.setItem('wsw','1');location.reload()}}).catch(e=>console.warn('service worker',e))}</script>
+<script src="assets/jbeam.js"></script>
 <style>
 :root{--bg:#101214;--pn:#17191cee;--ln:#33373c;--ink:#f1f1f1;--dim:#9aa0a6;--or:#ff6a1a;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:inherit}html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.35 Overpass,system-ui,sans-serif;overflow:hidden;user-select:none}
@@ -29,10 +30,10 @@
 .stp{position:relative;display:flex;align-items:stretch;background:#090a0cf2;height:56px;margin:0 -3vw;padding-left:3vw}
 .sb{background:none;border:0;border-bottom:4px solid transparent;padding:0 22px;cursor:pointer;color:var(--dim);font-weight:600}.sb.on{color:#fff;border-color:var(--or);background:#ffffff10}
 .go{margin-left:auto;background:var(--or);border:0;padding:0 7vw 0 56px;cursor:pointer;font:italic 800 26px Overpass,system-ui,sans-serif;clip-path:polygon(24px 0,100% 0,100% 100%,0 100%)}.go:hover{background:#ff8444}
-#opts{background:#0a0c0eee;flex-direction:column;z-index:6;padding:14px 4vw 46px}.obar{display:flex;align-items:center;gap:14px}.bk{background:#000a;border:1px solid var(--ln);padding:6px 16px;cursor:pointer}
+#cred,#opts{background:#0a0c0eee;flex-direction:column;z-index:6;padding:14px 4vw 46px}.obar{display:flex;align-items:center;gap:14px}.bk{background:#000a;border:1px solid var(--ln);padding:6px 16px;cursor:pointer}
 .obar h1{margin:0;font:italic 800 30px Overpass,system-ui,sans-serif;display:flex;align-items:center}.obar h1:before{content:"";width:7px;height:28px;background:var(--or);transform:skewX(-20deg);margin-right:10px}
 .tabs{display:flex;margin:10px 0;background:#000a;width:max-content;max-width:100%}.tab{background:none;border:0;padding:9px 20px;cursor:pointer;color:var(--dim)}.tab.on{background:var(--or);color:#fff}
-#ob{flex:1;min-height:0;overflow:auto;background:var(--pn);padding:4px 16px;max-width:900px}
+#credb{flex:1;min-height:0;overflow:auto;background:var(--pn);padding:6px 22px 14px;max-width:900px;user-select:text;line-height:1.5;margin-top:10px}#credb p{margin:4px 0 10px;color:#d6d8da}#ob{flex:1;min-height:0;overflow:auto;background:var(--pn);padding:4px 16px;max-width:900px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 6px;border-bottom:1px solid #26292d}.row label{flex:1}.row small{display:block;color:var(--dim);font-size:12px}
 select,.key,.btn{background:#25282c;color:var(--ink);border:0;border-bottom:2px solid var(--or);padding:7px 12px;min-width:140px;cursor:pointer}.key.wait{background:var(--or)}input[type=range]{accent-color:var(--or);width:190px}.btn{margin:12px 0}
 #sbar{position:fixed;left:0;right:0;bottom:0;height:36px;background:#0b0c0df2;display:flex;align-items:center;justify-content:space-between;padding:0 18px;z-index:7;font-size:13px}
@@ -63,7 +64,7 @@ body.live .bg{background:linear-gradient(90deg,#000a,#0003 60%,#0000)}body.live 
 #rsv text{fill:#fff;font:600 11px Overpass,system-ui,sans-serif;text-anchor:middle;pointer-events:none}#rdesc{background:#000c;padding:6px 18px;font-size:13px;min-height:1.6em;margin-top:6px}
 #gal{background:#050607;z-index:11;align-items:center;justify-content:center}#galimg{max-width:100%;max-height:100%;object-fit:contain}#galname{position:absolute;left:18px;top:14px;font:italic 800 22px Overpass,system-ui,sans-serif;text-shadow:0 1px 4px #000}#galcnt{position:absolute;right:18px;top:18px;font-size:13px;color:#bbb}#galmsg{position:absolute;font:italic 700 26px Overpass,system-ui,sans-serif;color:#ddd}
 .gb{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:80px;background:#0008;border:0;font-size:38px;cursor:pointer}.gb:hover{background:#ff6a1acc}#galx{position:absolute;left:18px;bottom:20px}#galdl{position:absolute;right:20px;bottom:20px;width:54px;height:54px;border-radius:50%;background:var(--or);border:0;cursor:pointer}#galdl svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}#galdl:hover{background:#ff8444}
-#toast{position:fixed;top:24px;left:50%;transform:translateX(-50%);background:#17191cf2;border-left:4px solid var(--or);padding:10px 20px;z-index:12}
+#cwarn{position:absolute;right:5vw;top:9vh;max-width:min(430px,82vw);background:#000c;border-left:4px solid var(--or);padding:10px 14px;font-size:13px;transition:opacity .7s;z-index:2}#toast{position:fixed;top:24px;left:50%;transform:translateX(-50%);background:#17191cf2;border-left:4px solid var(--or);padding:10px 20px;z-index:12}
 .kid{position:fixed;inset:0;width:100%;height:100%;border:0;background:#000}
 @media(max-width:600px){#gauge{transform:scale(.8);transform-origin:100% 100%;bottom:6px}#hint{display:none}}
 </style></head><body>
@@ -79,14 +80,18 @@ body.live .bg{background:linear-gradient(90deg,#000a,#0003 60%,#0000)}body.live 
 <div class="mg"><button class="tl nw" style="grid-column:span 5;--a:#8a5530;--b:#1c1410;min-height:clamp(90px,13vw,150px)" data-a="fr" data-img="tile-freeroam"><span>Freeroam</span></button>
 <button class="tl lk" style="grid-column:span 4" data-a="soon" data-img="tile-quickstart"><span>Quick-Start Experiences</span></button><button class="tl lk" style="grid-column:span 3" data-a="soon" data-img="tile-splitscreen"><span>Split-Screen</span></button>
 <button class="tl lk" style="grid-column:span 2" data-a="soon" data-img="tile-career"><span>Career</span></button><button class="tl lk" style="grid-column:span 2" data-a="soon" data-img="tile-gameplay"><span>Gameplay Selector</span></button><button class="tl lk" style="grid-column:span 2" data-a="soon" data-img="tile-rally"><span>Rally</span></button><button class="tl lk" style="grid-column:span 2" data-a="soon" data-img="tile-more"><span>More...</span></button>
-<div class="side" style="grid-column:span 4"><button class="bt" data-a="opts">Options</button><button class="bt" data-a="soon">Credits</button><button class="bt rd" data-a="quit">Quit</button></div></div><div id="foot"></div></nav>
+<div class="side" style="grid-column:span 4"><button class="bt" data-a="opts">Options</button><button class="bt" data-a="credits">Credits</button><button class="bt rd" data-a="quit">Quit</button></div></div><div id="foot"></div></nav>
 <div id="cfg" class="scr" hidden><div class="bg" data-img="menu-background"></div><div class="crumb"><button data-a="cfgback">&lsaquo; Back</button><span>Menu</span>&rsaquo;<span>Freeroam Configurator</span>&rsaquo;<b id="crumb">Location</b></div>
 <div class="cm"><div class="pn m" id="cpane"></div><div class="pn s" id="cside"></div></div><div class="stp" id="stp"></div></div>
 <div id="esc" class="scr" hidden><h2>Paused</h2><button class="item" data-a="resume">Resume</button><button class="item" data-a="reset">Reset and repair vehicle</button><button class="item" data-a="upright">Upright recover (keep damage)</button><button class="item" data-a="reload">Reload map</button><button class="item" data-a="opts">Options</button><button class="item" data-a="home">Main menu</button><button class="item" data-a="quit">Exit game</button></div>
 <div id="rad" class="scr" hidden><div class="rh">Freeroam Actions<small id="rcat"></small></div><div id="rtabs"></div><svg id="rsv" viewBox="-160 -160 320 320"></svg><div id="rdesc"></div></div>
 <div id="opts" class="scr" hidden><div class="obar"><button class="bk" data-a="close">&lsaquo; Back</button><h1>Options</h1></div><div class="tabs"><button class="tab on" data-t="ctl">Controls</button><button class="tab" data-t="aud">Audio</button><button class="tab" data-t="gfx">Display</button></div><div id="ob"></div></div>
+<div id="cred" class="scr" hidden><div class="obar"><button class="bk" data-a="credclose">&lsaquo; Back</button><h1>Credits</h1></div><div id="credb"><h3>WebNG.drive</h3><p>A fan-made, non-commercial driving game for the browser (Alpha v0.1). Built with Babylon.js and a custom 960 Hz node-beam soft-body solver.</p>
+<h3>Inspiration</h3><p>WebNG.drive is a fan project inspired by <b>BeamNG.drive</b>. It is <b>not affiliated with, endorsed by, sponsored by or connected to BeamNG GmbH</b> or the BeamNG.drive game in any way. BeamNG and BeamNG.drive are trademarks of their respective owners and are named here only to credit the inspiration.</p>
+<h3>Engine simulation</h3><p><b>engine-sim</b> by Ange Yaghi (AngeTheGreat), MIT licence, and the GCC-fix fork by <b>bobsayshilol</b>. The engine sound simulation is being built on this design (integration in progress).</p>
+<h3>Libraries and fonts</h3><p>Babylon.js and twgsl (Apache-2.0). Overpass typeface (SIL Open Font License). Runs on the Arbiter platform.</p></div></div>
 <div id="sbar"><div><span id="sbu"></span><i class="sl"></i>Alpha v0.1<i class="sl"></i></div><div><span class="kc">ESC</span>Back</div></div>
-<div id="load" hidden data-img="loading-bg"><div id="lic"></div><div class="lbar"><i id="lb"></i></div><div id="lt">Loading...</div><div class="tips"><b>TIPS:</b><p id="tip"></p><span class="kc" id="tipk"></span></div></div>
+<div id="load" hidden data-img="loading-bg"><div id="lic"></div><div class="lbar"><i id="lb"></i></div><div id="lt">Loading...</div><div id="cwarn" hidden></div><div class="tips"><b>TIPS:</b><p id="tip"></p><span class="kc" id="tipk"></span></div></div>
 <div id="gal" class="scr" hidden><img id="galimg" alt=""><div id="galname"></div><div id="galcnt"></div><div id="galmsg"></div><button class="gb" style="left:14px" data-a="galprev">&lsaquo;</button><button class="gb" style="right:14px" data-a="galnext">&rsaquo;</button><button class="bk" id="galx" data-a="galclose">&lsaquo; Back</button><button id="galdl" data-a="galdl" title="Download PNG"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg></button></div>
 <div id="toast" hidden></div>
 <script>
@@ -122,6 +127,7 @@ $('plate').textContent=plate;
 // ---- front end: menus, configurator and options run before anything heavy loads ----
 let wait=null,feActive=true,gameReady=false,inGame=false,feDone,physCap=999;
 const show=(id,v)=>$(id).hidden=!v,ACT={},gfxSafe=()=>{if(gameReady)gfx();else save()},gfxLater=()=>{clearTimeout(gfxLater.t);gfxLater.t=setTimeout(gfxSafe,200)};
+function coreWarn(){if(cores>=4)return;const e=$('cwarn');e.textContent='Only '+cores+' CPU core'+(cores===1?'':'s')+' detected. WebNG.drive runs the soft-body physics, audio and terrain generation on separate threads, so it can stutter on devices with fewer than 4 cores.';e.hidden=false;e.style.opacity=1;setTimeout(()=>e.style.opacity=0,7000);setTimeout(()=>e.hidden=true,7800)}
 const MUS=new Audio(MUSIC_URL);MUS.loop=true;MUS.volume=0;let armedM=false;
 addEventListener('pointerdown',()=>armedM=true,{once:true});addEventListener('keydown',()=>armedM=true,{once:true});
 function musicTick(){if(MODE)return;const want=!inGame&&!A()?.paused&&!A()?.overlayOpen,tv=want?(A()?.volume?.gain??1)*(S.mvol??55)/100:0;
@@ -180,14 +186,14 @@ function cfgRender(){queueMicrotask(()=>applyImgs($('cfg')));const st=CF.step,P=
   P.innerHTML=`<h2>Configuration</h2><div class="tg">${CFV.map(([id,n])=>tl(id,n,id===CF.veh?'on':'','pcf','config-'+id)).join('')}</div>`;
   D.innerHTML=`<div class="pv" data-img="config-${CF.veh}"></div><h2>Info</h2><b>${v[1]}</b><p class="dm">${v[2]}</p><div class="row"><label>Drive</label><select id="cd">${opt(0,'2WD (rear)',aw)}${opt(1,'4WD',aw)}</select></div><div class="row"><label>Differential</label><select id="cl">${opt(0,'Open',lk)}${opt(1,'Rear locked',lk)}${opt(2,'All locked',lk)}</select></div>`}}
 Object.assign(ACT,{fr(){show('menu',false);show('cfg',true);cfgGo(0)},cfgback(){show('cfg',false);show('menu',true)},soon(){toast('Coming soon')},gallery(){if(MODE)notify('WNG_GALLERY');else openKid('gallery')},step(b){cfgGo(+b.dataset.id)},plv(){cfgGo(1)},pvh(){cfgGo(2)},
- pcf(b){CF.veh=b.dataset.id;S.veh=CF.veh;delete S.cfg;save();cfgRender()},opts(){show('opts',true);tab('ctl')},close(){show('opts',false);save()},
+ pcf(b){CF.veh=b.dataset.id;S.veh=CF.veh;delete S.cfg;save();cfgRender()},credits(){show('cred',true)},credclose(){show('cred',false)},opts(){show('opts',true);tab('ctl')},close(){show('opts',false);save()},
  quit(){save();const a=A();if(a?.quit)a.quit();else if(window.arbiterQuit)window.arbiterQuit();else toast('Exit is available inside Arbiter')},
- start(){if(gameReady){ACT.begin();return}save();feActive=false;['menu','cfg','opts','sbar'].forEach(i=>show(i,false));if(!MODE){openKid('world');return}show('load',true);const t=TIPS[Math.random()*TIPS.length|0];$('tip').textContent=t[0];$('tipk').textContent=t[1];$('tipk').hidden=!t[1];prog(0,'Loading...');feDone()}});
+ start(){if(gameReady){ACT.begin();return}save();feActive=false;['menu','cfg','opts','sbar'].forEach(i=>show(i,false));if(!MODE){openKid('world');return}show('load',true);const t=TIPS[Math.random()*TIPS.length|0];$('tip').textContent=t[0];$('tipk').textContent=t[1];$('tipk').hidden=!t[1];prog(0,'Loading...');coreWarn();feDone()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)ACT[b.dataset.a]?.(b);const t=e.target.closest('[data-t]');if(t)tab(t.dataset.t)});
 document.addEventListener('change',e=>{if(e.target.id==='cd'||e.target.id==='cl'){S.cfg={awd:+$('cd').value,lock:+$('cl').value};if(!S.cfg.awd&&S.cfg.lock>1)S.cfg.lock=1;save();cfgRender()}});
 addEventListener('keydown',e=>{if(!feActive)return;
  if(wait){e.preventDefault();if(e.code!=='Escape'){S.keys[wait]=e.code;save()}wait=null;tab('ctl');return}
- if(e.code==='Escape'){if(!$('opts').hidden)ACT.close();else if(!$('cfg').hidden){if(CF.step>0)cfgGo(CF.step-1);else ACT.cfgback()}}});
+ if(e.code==='Escape'){if(!$('cred').hidden)ACT.credclose();else if(!$('opts').hidden)ACT.close();else if(!$('cfg').hidden){if(CF.step>0)cfgGo(CF.step-1);else ACT.cfgback()}}});
 $('sbu').textContent=(nm&&nm!=='N/A')?nm:plate;if(MODE){['menu','sbar'].forEach(i=>show(i,false))}else{show('menu',true);show('sbar',true)}applyImgs();
 /* ---- instances: the menu page stays light. The world (and the gallery) run in their own iframe; removing it frees the GPU context, the Jolt memory, the audio context and every listener ---- */
 function openKid(mode){if(KID[mode])return;const f=document.createElement('iframe');f.className='kid';f.style.zIndex=mode==='gallery'?22:20;f.setAttribute('allow','autoplay; gamepad; fullscreen; clipboard-write');f.src='?mode='+mode;document.body.appendChild(f);KID[mode]=f;f.addEventListener('load',()=>{try{f.contentWindow.focus()}catch(e){}})}
@@ -211,19 +217,18 @@ await new Promise(r=>feDone=r);
 const WGP=worldGen(200,6,600,300);WGP.catch(()=>{});   /* second thread: terrain and minimap data are built in a worker while the libraries load */
 prog(10,'Loading physics');
 try{await babP}catch(e){prog(0,'Babylon.js failed to load from every source. Check your connection and reload the page.');console.error(e);return}
-const JURLS=['assets/vendor/jolt-physics.wasm-compat.js','https://studioswick.github.io/Arbiter/vendor/jolt-physics.wasm-compat.js'].map(u=>new URL(u,location.href).href);
 /* ---- physics runs on its own thread (assets/physics-worker.js). This page renders, sends driver input and reads state snapshots ---- */
 const PS=[],hits=[],SNQ={lands:[],synth:[],ev:[]},SN={p:[0,0,0],q:[0,0,0,1],v:[0,0,0],w:[0,0,0],wh:new Float64Array(36),rpm:900,gear:0,run:1,fwE:0,steer:0,curG:0,steerSign:1,simT:0,deb:null,debIdx:new Map()};
 let physReady=false,physReadyCb=null,PWdone=null,stepWait=null,debId=1,PW;
 try{PW=new Worker('assets/physics-worker.js')}catch(e){prog(0,'The physics worker could not start ('+(e&&e.message||e)+').');console.error(e);return}
 const PWloaded=new Promise((ok,no)=>{PWdone=ok;PW.onerror=e=>{console.error('physics worker error',e);no(new Error(e.message||'physics worker failed to start'))}});
 PW.onmessage=e=>{const d=e.data;
- if(d.t==='snap'){SN.p=d.p;SN.q=d.q;SN.v=d.v;SN.w=d.w;SN.wh=d.wh;SN.rpm=d.rpm;SN.gear=d.gear;SN.run=d.run;SN.fwE=d.fwE;SN.steer=d.steer;SN.curG=d.curG;SN.steerSign=d.steerSign;SN.simT=d.simT;SN.deb=d.deb;SN.debIdx.clear();for(let i=0;i<d.deb.length;i+=8)SN.debIdx.set(d.deb[i],i);
-  for(const h of d.hits)if(hits.length<80)hits.push(h);SNQ.lands.push(...d.lands);SNQ.synth.push(...d.synth);SNQ.ev.push(...d.ev);if(d.steps&&stepWait){const w=stepWait;stepWait=null;w()}}
+ if(d.t==='snap'){SN.p=d.p;SN.q=d.q;SN.v=d.v;SN.w=d.w;SN.wh=d.wh;SN.rpm=d.rpm;SN.gear=d.gear;SN.run=d.run;SN.fwE=d.thr;SN.steer=d.steer;SN.curG=d.curG;SN.steerSign=d.steerSign;SN.simT=d.simT;SN.deb=d.deb;SN.debIdx.clear();for(let i=0;i<d.deb.length;i+=8)SN.debIdx.set(d.deb[i],i);
+  for(const h of d.hits)if(hits.length<80)hits.push(h);SNQ.lands.push(...d.lands);SNQ.synth.push(...d.synth);SNQ.ev.push(...d.ev);if(d.nxw){NV.pos=d.nxw;NV.st=d.nst}if(d.lu){lu.set(d.lu);latDirty=true;SN.dmg=d.dmg;SN.att=d.att;SN.dmgNew=true}if(d.steps&&stepWait){const w=stepWait;stepWait=null;w()}}
  else if(d.t==='loaded')PWdone();
  else if(d.t==='ready'){physReady=true;if(physReadyCb)physReadyCb()}
  else if(d.t==='err')console.warn('physics:',d.m)};
-PW.postMessage({t:'load',urls:JURLS});
+PW.postMessage({t:'load'});
 prog(30,'Building the world');
 let canvas=$('c'),engine=null,gpuMode='WebGL',twOK=false;
 if(MODE!=='gallery'&&S.renderer!=='webgl'&&navigator.gpu&&BABYLON.WebGPUEngine){try{if(await navigator.gpu.requestAdapter()){const we=new BABYLON.WebGPUEngine(canvas,{antialias:true,powerPreference:'high-performance'});await we.initAsync(undefined,await(async()=>{try{const r=await fetch('assets/vendor/twgsl.js',{method:'HEAD'});if(r.ok){twOK=true;return{jsPath:'assets/vendor/twgsl.js',wasmPath:'assets/vendor/twgsl.wasm'}}}catch(e){}})());engine=we;gpuMode='WebGPU'}}
@@ -303,7 +308,7 @@ function wgMsg(e){try{const d=e.data,F=worldFns(),VV=d.N+1;let gp,gc,mm;
  catch(err){postMessage({err:String(err&&err.message||err)})}}
 /* thread 2: a worker builds the terrain data. Cross-origin isolated (coi-serviceworker) pages share SharedArrayBuffers with it, otherwise the buffers are transferred; if workers are unavailable it runs on the main thread */
 async function worldGen(N,CS,HALF,W){
- const VV=N+1,nP=VV*VV*3,nC=VV*VV*4,nM=W*W*4,iso=typeof SharedArrayBuffer!=='undefined'&&self.crossOriginIsolated===true;let w=null,url=null;
+ const VV=N+1,nP=VV*VV*3,nC=VV*VV*4,nM=W*W*4,iso=typeof SharedArrayBuffer!=='undefined'&&self.crossOriginIsolated===true&&(navigator.hardwareConcurrency||4)>=4;   /* 2 and 3 core devices get plain transferred buffers */let w=null,url=null;
  try{
   if(typeof Worker==='undefined')throw new Error('no worker support');
   url=URL.createObjectURL(new Blob([`const clamp=${clamp},lerp=${lerp};\n${worldFns}\n${terrainGen}\nonmessage=${wgMsg};`],{type:'text/javascript'}));
@@ -412,23 +417,20 @@ const ctrl={GetEngine:()=>({GetCurrentRPM:()=>SN.rpm}),GetTransmission:()=>({Get
 const UPV=null,RTV=null,ZV=null,RP=null,RQ=null,FV=null;
 // ---- truck: rigid Jolt chassis + a vehicle constraint that is rebuilt for each setup ----
 const SX=roadX(0),SY=roadH(0)+1.7,SP={x:SX,y:SY,z:0,yaw:0};
-const VEH={
- stock:{n:'Stock',f:1.5,d:.55,lmin:.25,lmax:.55,y:-.015,r:.385,arbF:1500,arbR:900,tq:430,awd:0,lock:0,mu:1,rl:1},
- crawler:{n:'Off-road crawler',f:1.0,d:.75,lmin:.30,lmax:.80,y:-.17,r:.44,arbF:250,arbR:250,tq:520,awd:1,lock:2,mu:1.1,rl:1},
- drift:{n:'Street / drift',f:2.5,d:.85,lmin:.16,lmax:.42,y:.07,r:.385,arbF:3600,arbR:2200,tq:620,awd:0,lock:1,mu:.85,rl:.78},
- derby:{n:'Derby',cage:true,f:1.25,d:.5,lmin:.25,lmax:.6,y:-.03,r:.385,arbF:900,arbR:600,tq:470,awd:0,lock:0,mu:1,rl:1,strip:['doorL','doorR','hood','tailgate']}};
+const VEH={   // vars feed the JBeam file ($lift, $track, $tr tyre radius, $ballast kg per low frame node, spring/damper/ARB rates, derby cage and loose panels)
+ stock:{n:'Stock',r:.385,tq:430,awd:0,lock:0,mu:1,vars:{tr:.385}},
+ crawler:{n:'Off-road crawler',r:.44,tq:520,awd:1,lock:2,mu:.85,vars:{tr:.44,lift:.17,track:.12,ballast:8,kF:40000,kR:46000,cF:3600,cR:3500,arbF:5200,arbR:4200}},   // wider track, ballast low in the frame, stiff bars and less lateral grip: it slides before it tips
+ drift:{n:'Street / drift',r:.385,tq:620,awd:0,lock:1,mu:.85,vars:{tr:.385,lift:-.07,kF:78000,kR:84000,cF:4600,cR:4400,arbF:3600,arbR:2200}},
+ derby:{n:'Derby',cage:true,r:.385,tq:470,awd:0,lock:0,mu:1,vars:{tr:.385,cage:1,attDef:900,attStr:1500,kF:38000,kR:42000,cF:2600,cR:2500,arbF:900,arbR:600},strip:['doorL','doorR','hood','tailgate']}};
 const VEHS=Object.keys(VEH),V=()=>VEH[S.veh]||VEH.stock,DRV={awd:S.cfg?.awd??V().awd,lock:S.cfg?.lock??V().lock};
 const wBroke=[0,0,0,0];let surfNow=[null,null,null,null];
-const vehMsg=()=>({t:'veh',c:V(),drv:{awd:DRV.awd,lock:DRV.lock},wb:wBroke.slice(),eng:{idle:ENGINE.idle,stall:ENGINE.stall,startRpm:ENGINE.startRpm,redline:ENGINE.redline,inertia:ENGINE.inertia,damping:ENGINE.damping,torqueScale:ENGINE.torqueScale,tq:ENGINE.tq},hz:Math.round(1/FD)});
+const vehMsg=()=>({t:'veh',veh:{vars:{...V().vars},mu:V().mu,tq:V().tq,awd:DRV.awd,lock:DRV.lock,eng:{idle:ENGINE.idle,stall:ENGINE.stall,startRpm:ENGINE.startRpm,redline:ENGINE.redline,inertia:ENGINE.inertia,damping:ENGINE.damping,torqueScale:ENGINE.torqueScale,tq:ENGINE.tq}}});
 function rebuildVehicle(){surfNow=[null,null,null,null];if(physReady)PW.postMessage(vehMsg())}
-function applySurf(i,sf){if(surfNow[i]===sf)return;surfNow[i]=sf;PW.postMessage({t:'mu',i,mu:V().mu*SURF[sf].mu})}
+function applySurf(i,sf){if(surfNow[i]===sf)return;surfNow[i]=sf;PW.postMessage({t:'mu',i,mu:SURF[sf].mu,roll:SURF[sf].roll})}
 function physInput(live,VS,TSc){PW.postMessage({t:'in',ts:TSc,paused:live?0:1,v:{live:live?1:0,thr:IN.thr,thrA:IN.thrA?1:0,brk:IN.brk,hand:IN.hand,steer:IN.steer,analog:IN.analog?1:0,gearSel,ign:ign?1:0,blocked:(fuel<=0||comps.eng.h<.06||temp>150)?1:0,pf:VS?VS.pf:1,sb:VS?VS.sb:0,bk:VS?VS.bk:1,clutchF,rollK}})}
+async function physStart(){await PWloaded;await new Promise(r=>{physReadyCb=r;PW.postMessage({t:'init',N,CS,HALF,pos:Float32Array.from(gp),statics:PS,spawn:[SX,Math.max(SY,H(SX,0)+.95)],jbeam:JBT,veh:vehMsg().veh})})}
 function physTp(x,y,z,yaw,vx,vy,vz){PW.postMessage({t:'tp',x,y,z,yaw,vx:vx||0,vy:vy||0,vz:vz||0})}
 function physSteps(n){return new Promise(r=>{stepWait=r;PW.postMessage({t:'steps',n})})}
-async function physStart(){await PWloaded;await new Promise(r=>{physReadyCb=r;PW.postMessage({t:'init',N,pos:Float32Array.from(gp),idx:Uint32Array.from(gi),statics:PS,spawn:[SX,SY],veh:vehMsg()})})}
-function physDebris(P,pos,quat,mass,vel){const id=debId++,st=Math.max(1,Math.floor(P.nv/70)),src=P.out||P.pos,sc=P.sc||1,pts=[];for(let i=0;i<P.nv;i+=st)pts.push(src[i*3]*sc,src[i*3+1]*sc,src[i*3+2]*sc);
- PW.postMessage({t:'deb',id,pts:Float32Array.from(pts),half:P.half,pos,quat,mass,vel});return id}
-function physRm(id){PW.postMessage({t:'rmdeb',id})}
 // ---- truck visual: the Blender model (webng_truck.glb), parsed here so no glTF loader plugin is needed ----
 prog(70,'Loading the truck');
 async function loadGLB(url){
@@ -488,65 +490,32 @@ const wheels=['wheelFL','wheelFR','wheelRL','wheelRR'].map(n=>{const m=G[n].m;m.
 for(const k of['shk_body','shk_coil','shk_arm'])if(G[k])G[k].m.setEnabled(false);
 const mkShk=()=>{const s=G.shk_body.m.clone('sb'),c=G.shk_coil.m.clone('sc'),a=G.shk_arm.m.clone('sa');[s,c,a].forEach(m=>{m.setEnabled(true);m.parent=truck;m.rotationQuaternion=new BABYLON.Quaternion()});return{s,c,a}};
 const shk=[0,1,2,3].map(mkShk),QY=BABYLON.Vector3.Up(),XV=new BABYLON.Vector3(1,0,0),qq=new BABYLON.Quaternion(),vB=new BABYLON.Vector3();
-// ---- soft-body damage: contact-point dents, plastic crumple, detaching panels ----
-const KS=420,KN=260,CD=20,YIELD=.03;
+// ---- soft body: the JBeam solver (assets/jbeam.js, run by the physics worker at 960 Hz) owns the shape; every mesh is skinned to the nodes of its own group ----
+prog(82,'Compiling soft body');
+const JBT=await(await fetch('assets/jbeam/b150.jbeam',{cache:'no-cache'})).text(),JC=JB.compile(JB.load(JBT),{}),LNN=JC.nn,lr=JC.rx,lu=new Float32Array(LNN*3),ZD=[0,0,0],camD=[0,0,0];
+const KS=420,KN=260,CD=20,YIELD=.03;   // fine surface dents on top of the node skin
 panels.forEach(P=>{let tot=0;for(const a of P.nbr)tot+=a.length;P.no=new Int32Array(P.nv+1);P.ni=new Int32Array(tot);P.nw=new Float32Array(P.nv);let o=0;for(let i=0;i<P.nv;i++){P.no[i]=o;const a=P.nbr[i];P.ni.set(a,o);o+=a.length;P.nw[i]=a.length?KN/a.length:0}P.no[P.nv]=o});
-
-// ---- body lattice (BeamNG-style crumple). A coarse grid of nodes in truck space; panels, frame and internals are skinned to it.
-// Impacts push nodes plastically (permanent), neighbours drag along, and the collider shrinks to match so the truck wraps around what it hits.
-const LX=[-.9,0,.9],LY=[-.45,.1,.6,1.05],LZN=10,LNN=LX.length*LY.length*LZN,lr=new Float32Array(LNN*3),lu=new Float32Array(LNN*3),lb=new Float32Array(LNN*3),lvv=new Float32Array(LNN*3),ZD=[0,0,0];
-const lid=(a,b,c)=>(c*LY.length+b)*LX.length+a;
-for(let c=0;c<LZN;c++)for(let b=0;b<LY.length;b++)for(let a=0;a<LX.length;a++){const k=lid(a,b,c)*3;lr[k]=LX[a];lr[k+1]=LY[b];lr[k+2]=-2.85+c*5.25/(LZN-1)}
-const lno=new Int32Array(LNN+1),lni=[];
-for(let c=0;c<LZN;c++)for(let b=0;b<LY.length;b++)for(let a=0;a<LX.length;a++){lno[lid(a,b,c)]=lni.length;
- for(let dc=-1;dc<=1;dc++)for(let db=-1;db<=1;db++)for(let da=-1;da<=1;da++){if(!da&&!db&&!dc)continue;const A=a+da,B=b+db,C=c+dc;if(A<0||B<0||C<0||A>=LX.length||B>=LY.length||C>=LZN)continue;lni.push(lid(A,B,C))}}
-lno[LNN]=lni.length;const LNI=Int32Array.from(lni);
-let latDirty=false,latAct=false,shapeDirty=false,shapeKey='';const adv={x:0,z:0},camD=[0,0,0];let compWarp=false;
-const LKS=90,LKN=140,LCD=14,LYD=.02;
-function near4(x,y,z,ai,aw){const d=[1e9,1e9,1e9,1e9];for(let t=0;t<4;t++)ai[t]=0;
- for(let i=0;i<LNN;i++){const k=i*3,dx=lr[k]-x,dy=lr[k+1]-y,dz=lr[k+2]-z,q=dx*dx+dy*dy+dz*dz;
-  for(let t=0;t<4;t++)if(q<d[t]){for(let r=3;r>t;r--){d[r]=d[r-1];ai[r]=ai[r-1]}d[t]=q;ai[t]=i;break}}
- let sw=0;for(let t=0;t<4;t++){aw[t]=1/(d[t]+.04);sw+=aw[t]}for(let t=0;t<4;t++)aw[t]/=sw}
-function mkSkin(P){const nv=P.nv,c=P.c,ai=[0,0,0,0],aw=[0,0,0,0];P.sn=new Uint8Array(nv*4);P.sw=new Float32Array(nv*4);P.out=new Float32Array(P.pos.length);
- for(let v=0;v<nv;v++){near4(c[0]+P.rest[v*3],c[1]+P.rest[v*3+1],c[2]+P.rest[v*3+2],ai,aw);for(let t=0;t<4;t++){P.sn[v*4+t]=ai[t];P.sw[v*4+t]=aw[t]}}}
+const gnodes=(...names)=>{const o=[];for(const n of names){const g=JC.gid.get(n);if(g!==undefined)o.push(...JC.groups[g].nodes)}return o};
+function near4(x,y,z,ai,aw,list){const d=[1e9,1e9,1e9,1e9];for(let t=0;t<4;t++)ai[t]=list[0];
+ for(let q=0;q<list.length;q++){const i=list[q],k=i*3,dx=lr[k]-x,dy=lr[k+1]-y,dz=lr[k+2]-z,qq=dx*dx+dy*dy+dz*dz;
+  for(let t=0;t<4;t++)if(qq<d[t]){for(let r=3;r>t;r--){d[r]=d[r-1];ai[r]=ai[r-1]}d[t]=qq;ai[t]=i;break}}
+ let sw=0;for(let t=0;t<4;t++){aw[t]=d[t]>=1e9?0:1/(d[t]+.04);sw+=aw[t]}for(let t=0;t<4;t++)aw[t]/=sw}
+function mkSkin(P,list){list=list&&list.length?list:Array.from({length:LNN},(_,i)=>i);const nv=P.nv,c=P.c,ai=[0,0,0,0],aw=[0,0,0,0],u=new Set();P.sn=new Uint8Array(nv*4);P.sw=new Float32Array(nv*4);P.out=new Float32Array(P.pos.length);
+ for(let v=0;v<nv;v++){near4(c[0]+P.rest[v*3],c[1]+P.rest[v*3+1],c[2]+P.rest[v*3+2],ai,aw,list);for(let t=0;t<4;t++){P.sn[v*4+t]=ai[t];P.sw[v*4+t]=aw[t];if(aw[t]>0)u.add(ai[t])}}
+ P.nl=Int32Array.from(u);P.last=new Float32Array(P.nl.length*3).fill(1e3);if(P.m)P.m.alwaysSelectAsActiveMesh=true}   // parts that break off fly outside their rest bounds
 function skinApply(P){const pos=P.pos,out=P.out,sn=P.sn,sw=P.sw,nv=P.nv,rs=P.rest,wv=P.comp?(1-P.comp.h)*(P.amp||.12):0;
  for(let v=0;v<nv;v++){const k=v*3,q=v*4;let dx=0,dy=0,dz=0;for(let t=0;t<4;t++){const w=sw[q+t],j=sn[q+t]*3;dx+=w*lu[j];dy+=w*lu[j+1];dz+=w*lu[j+2]}if(wv>.003){const a=rs[k],b=rs[k+1],c=rs[k+2];dx+=wv*Math.sin(b*11+c*7)*.8;dy+=wv*(Math.sin(a*9+c*13)*.8-(P.sag?(1-Math.min(1,((c-P.zc)/P.zh)**2))*1.5:0));dz+=wv*Math.sin(a*8+b*10)*.8}   // damaged parts crinkle, long ones sag
   out[k]=pos[k]+dx;out[k+1]=pos[k+1]+dy;out[k+2]=pos[k+2]+dz}}
 const skinX=[];for(const n of['frame','bedfloor',...Object.keys(G).filter(k=>k.startsWith('ck_'))])if(G[n]){const g=G[n],X={ck:n.startsWith('ck_'),name:n,m:g.m,pos:g.pos,rest:g.pos.slice(),c:g.c,nv:g.pos.length/3,I:g.I,nor:g.nor,on:true};g.m.markVerticesDataAsUpdatable?.('position',true);skinX.push(X)}
-panels.forEach(mkSkin);skinX.forEach(mkSkin);   // precomputed while loading
-function latPush(lp,dr,D,E){const R=1.3+1.0*D,R2=R*R,hor=Math.abs(dr[1])<.6;let any=false;
- for(let i=0;i<LNN;i++){const k=i*3,ex=lr[k]+lu[k]-lp[0],ey=lr[k+1]+lu[k+1]-lp[1],ez=lr[k+2]+lu[k+2]-lp[2],d2=ex*ex+ey*ey+ez*ez;if(d2>=R2)continue;
-  const t=1-d2/R2,w=t*t,m=Math.hypot(lb[k],lb[k+1],lb[k+2]);if(m>=1.15)continue;
-  const p=Math.min(D*w,(1.15-m)*.9),n=Math.sin(lr[k]*17+lr[k+1]*13+lr[k+2]*7);let dx=dr[0]*p,dy=dr[1]*p,dz=dr[2]*p;
-  if(hor){dy+=p*.5*(lr[k+1]>.3?1:-.15)*(.7+.3*n);dx+=p*.16*(lr[k]>0?1:lr[k]<0?-1:n)*(.6+.4*n)}   // buckling: upper nodes bulge up, sides splay
-  lu[k]+=dx;lu[k+1]+=dy;lu[k+2]+=dz;lb[k]+=dx*.9;lb[k+1]+=dy*.9;lb[k+2]+=dz*.9;lvv[k]+=dx*4;lvv[k+1]+=dy*4;lvv[k+2]+=dz*4;any=true}
- if(any){latAct=true;latDirty=true;shapeDirty=true}}
-function latStep(dt){if(!latAct)return;const sub=2,h=Math.min(dt,.033)/sub;let mv=0;
- for(let s=0;s<sub;s++){
-  for(let i=0;i<LNN;i++){const k=i*3,n=lno[i+1]-lno[i],ux=lu[k]-lb[k],uy=lu[k+1]-lb[k+1],uz=lu[k+2]-lb[k+2];let lx=0,ly=0,lz=0;
-   for(let q=lno[i];q<lno[i+1];q++){const j=LNI[q]*3;lx+=lu[j]-lb[j]-ux;ly+=lu[j+1]-lb[j+1]-uy;lz+=lu[j+2]-lb[j+2]-uz}
-   const c=LKN/n;lvv[k]+=(-LKS*ux+c*lx-LCD*lvv[k])*h;lvv[k+1]+=(-LKS*uy+c*ly-LCD*lvv[k+1])*h;lvv[k+2]+=(-LKS*uz+c*lz-LCD*lvv[k+2])*h}
-  for(let i=0;i<LNN;i++){const k=i*3;lu[k]+=lvv[k]*h;lu[k+1]+=lvv[k+1]*h;lu[k+2]+=lvv[k+2]*h;
-   const ux=lu[k]-lb[k],uy=lu[k+1]-lb[k+1],uz=lu[k+2]-lb[k+2],m=Math.hypot(ux,uy,uz);
-   if(m>LYD){const sh=(m-LYD)*.2;lb[k]+=ux/m*sh;lb[k+1]+=uy/m*sh;lb[k+2]+=uz/m*sh}
-   mv+=Math.abs(lvv[k])+Math.abs(lvv[k+1])+Math.abs(lvv[k+2])}}
- latDirty=true;if(mv<.0004*LNN*sub)latAct=false}
-const nai=[0,0,0,0],naw=[0,0,0,0];
-function latAt(p,o){near4(p[0],p[1],p[2],nai,naw);o[0]=o[1]=o[2]=0;for(let t=0;t<4;t++){const k=nai[t]*3;o[0]+=naw[t]*lu[k];o[1]+=naw[t]*lu[k+1];o[2]+=naw[t]*lu[k+2]}}
-function latApply(){for(const P of panels)if(P.on&&P.sn)upd(P);for(const X of skinX)upd(X);for(const X of skinC)if(!X.gone)upd(X);latAt([.36,.8,.02],camD)}
+panels.forEach(P=>mkSkin(P,gnodes(P.name)));skinX.forEach(X=>mkSkin(X,X.name==='frame'?gnodes('frame','sus'):X.name==='bedfloor'?gnodes('bed'):gnodes('cab','frame')));   // precomputed while loading
+const nai=[0,0,0,0],naw=[0,0,0,0],camList=gnodes('cab');let compWarp=false,latDirty=false;
+function latAt(p,o){near4(p[0],p[1],p[2],nai,naw,camList);o[0]=o[1]=o[2]=0;for(let t=0;t<4;t++){const k=nai[t]*3;o[0]+=naw[t]*lu[k];o[1]+=naw[t]*lu[k+1];o[2]+=naw[t]*lu[k+2]}}
+function moved(X){const L=X.nl,l=X.last;let mv=0;for(let q=0;q<L.length;q++){const j=L[q]*3,o=q*3,d=Math.abs(lu[j]-l[o])+Math.abs(lu[j+1]-l[o+1])+Math.abs(lu[j+2]-l[o+2]);if(d>mv)mv=d}return mv>.0015}
+function stamp(X){const L=X.nl,l=X.last;for(let q=0;q<L.length;q++){const j=L[q]*3,o=q*3;l[o]=lu[j];l[o+1]=lu[j+1];l[o+2]=lu[j+2]}}
+function latApply(force){for(const P of panels)if(P.sn&&(force||moved(P))){stamp(P);upd(P)}for(const X of skinX)if(force||moved(X)){stamp(X);upd(X)}for(const X of skinC)if(!X.gone&&(force||compWarp||moved(X))){stamp(X);upd(X)}compWarp=false;latAt([.36,.8,.02],camD)}
 function compPos(c){const d=c.d||ZD,hy=c.hy||0;c.ms.forEach((m,i)=>{const b=c.base[i];m.position.set(b.p.x+d[0],b.p.y+d[1]+hy,b.p.z+d[2])})}
-function latDamage(E){const o=[0,0,0];
- for(const P of panels){if(!P.on||P.name==='cab')continue;latAt(P.c,o);const d=Math.hypot(o[0],o[1],o[2]);if(d>.25){P.crush=Math.max(P.crush,d);P.hitE=Math.max(P.hitE,E*Math.min(1,d/.5))}}
- for(const k in comps){const c=comps[k];if(!c.ms.length)continue;latAt(c.pos,o);const d=Math.hypot(o[0],o[1],o[2]);if(d>.2)setH(c,Math.min(c.h,1-(d-.2)*1.1))}}
-function crushExt(){const e={zf:0,zr:0,xl:0,xr:0,yt:0};let nf=0,nr=0,nl=0,nq=0,nt=0;
- for(let c=0;c<LZN;c++)for(let b=0;b<LY.length;b++)for(let a=0;a<LX.length;a++){const k=lid(a,b,c)*3,z=lr[k+2];
-  if(c===LZN-1){e.zf-=lb[k+2];nf++}if(c===0){e.zr+=lb[k+2];nr++}if(a===2&&b<3){e.xl-=lb[k];nl++}if(a===0&&b<3){e.xr+=lb[k];nq++}if(b===3&&z>-.4&&z<.6){e.yt-=lb[k+1];nt++}}
- e.zf=clamp(e.zf/nf,0,1.2);e.zr=clamp(e.zr/nr,0,1.2);e.xl=clamp(e.xl/nl,0,.5);e.xr=clamp(e.xr/nq,0,.5);e.yt=clamp(e.yt/nt,0,.7);return e}
-function applyShape(force){const e=crushExt(),key=[e.zf,e.zr,e.xl,e.xr,e.yt].map(v=>Math.round(v/.04)).join();if(!force&&key===shapeKey)return;shapeKey=key;PW.postMessage({t:'shape',e})}
-function chassisFx(dt){latStep(dt);if(latDirty){latDirty=false;compWarp=false;latApply()}else if(compWarp){compWarp=false;for(const X of skinC)if(!X.gone)upd(X)}
- if(shapeDirty){shapeDirty=false;applyShape()}
- const len=Math.hypot(adv.x,adv.z);if(len>1e-4){const st=Math.min(len,5*dt);PW.postMessage({t:'nudge',x:adv.x/len*st,z:adv.z/len*st});adv.x-=adv.x/len*st;adv.z-=adv.z/len*st}}
-function latReset(){lu.fill(0);lb.fill(0);lvv.fill(0);adv.x=adv.z=0;latAct=false;latDirty=true;for(const k in comps){comps[k].d=null}try{applyShape(true)}catch(e){}}
+function chassisFx(dt){if(latDirty||compWarp){latDirty=false;latApply()}}
+function latReset(){lu.fill(0);for(const k in comps)comps[k].d=null;latApply(true)}
 function dent(lp,dr,depth,R,E,cmax){
  for(const P of panels){if(!P.on)continue;if(Math.hypot(P.c[0]-lp[0],P.c[1]-lp[1],P.c[2]-lp[2])>R+P.rad)continue;
   const {pos,rest,base,vel,nv}=P,R2=R*R;let ch=0,wm=0;
@@ -556,19 +525,15 @@ function dent(lp,dr,depth,R,E,cmax){
    pos[k]+=dr[0]*push;pos[k+1]+=dr[1]*push;pos[k+2]+=dr[2]*push;base[k]+=dr[0]*push*.78;base[k+1]+=dr[1]*push*.78;base[k+2]+=dr[2]*push*.78;
    vel[k]+=dr[0]*push*6;vel[k+1]+=dr[1]*push*6;vel[k+2]+=dr[2]*push*6;if(w>wm)wm=w;ch=1;P.crush=Math.max(P.crush,cm+push);dmgSum+=push*.02}
   if(ch){P.act=true;P.hitE=Math.max(P.hitE,E*wm)}}}
-function impact(lp,ln,E,vc,wn){const dr=[-ln[0],-ln[1],-ln[2]],depth=Math.min(.3,.015*Math.sqrt(E)),R=.45+.9*Math.min(1,Math.sqrt(E)/18);
- dent(lp,dr,depth,R,E,.75);
- {const D=Math.min(1,E/200);if(D>.012){const e0=crushExt();latPush(lp,dr,D,E);const e1=crushExt();latDamage(E);
-  if(wn&&Math.abs(wn[1])<.5){const hl=Math.hypot(wn[0],wn[2])||1,dm=Math.max(e1.zf-e0.zf,e1.zr-e0.zr,e1.xl-e0.xl,e1.xr-e0.xr,0);adv.x+=wn[0]/hl*dm;adv.z+=wn[2]/hl*dm}}}hurt(lp[0],lp[1],lp[2],E*.006);AU.hit(Math.min(1.4,E/30),true);scrape=1;rumble=Math.max(rumble,Math.min(1,E/50))}
+function impact(lp,ln,E,vc){const dr=[-ln[0],-ln[1],-ln[2]],depth=Math.min(.08,.007*Math.sqrt(E)),R=.35+.6*Math.min(1,Math.sqrt(E)/18);dent(lp,dr,depth,R,E,.25);AU.hit(Math.min(1.4,E/8),true);scrape=1;rumble=Math.max(rumble,Math.min(1,E/20))}
 const acc=new Map();
-function flushScrape(){if(!acc.size)return;for(const a of acc.values()){const d=Math.min(.09,a.d);if(d<.004)continue;dent(a.lp,[-a.ln[0],-a.ln[1],-a.ln[2]],d,.38,Math.min(6,d*60),.16);hurt(a.lp[0],a.lp[1],a.lp[2],d*.12)}acc.clear();scrape=1}
-function processHits(){if(!hits.length)return;readBody();const p=body.GetPosition(),iq={x:-bq.x,y:-bq.y,z:-bq.z,w:bq.w};
+function flushScrape(){if(!acc.size)return;for(const a of acc.values()){const d=Math.min(.05,a.d);if(d<.004)continue;dent(a.lp,[-a.ln[0],-a.ln[1],-a.ln[2]],d,.3,Math.min(6,d*60),.1)}acc.clear();scrape=1}
+function processHits(){if(!hits.length)return;
  for(const h of hits){const iq={x:-h.q[0],y:-h.q[1],z:-h.q[2],w:h.q[3]},lp=rotv(iq,h.x-h.bp[0],h.y-h.bp[1],h.z-h.bp[2]),ln=rotv(iq,h.nx,h.ny,h.nz);
-  if(h.add&&h.vc>1.4)impact(lp,ln,.5*h.me*h.vc*h.vc/1000,h.vc,[h.nx,h.ny,h.nz]);
+  if(h.add&&h.vc>1.4)impact(lp,ln,.5*h.me*h.vc*h.vc/1000,h.vc);
   else if(!h.add&&h.vt>1.5&&h.pen>.004){const k=Math.round(lp[0]*2)+','+Math.round(lp[1]*2)+','+Math.round(lp[2]*2),a=acc.get(k)||{lp,ln,d:0};a.d+=Math.min(.012,h.pen*.6)*Math.min(1,h.vt/8);acc.set(k,a)}}
  hits.length=0}
-function synthHit(dx,dy,dz,hm){const l=rotv({x:-bq.x,y:-bq.y,z:-bq.z,w:bq.w},-dx/hm,-dy/hm,-dz/hm);impact([clamp(l[0]*1.4,-.9,.9),clamp(l[1]*.6+.1,-.3,.7),clamp(l[2]*2.6,-2.8,2.4)],l,.5*1600*hm*hm/1000*.5,hm)}
-// soft-body step: springs to a plastic rest pose + neighbour coupling; stretch past YIELD bakes into the rest pose (permanent dent)
+// soft-body step for the fine surface dents: springs to a plastic rest pose + neighbour coupling; stretch past YIELD bakes into the rest pose
 function softStep(dt){const sub=2,h=Math.min(dt,.033)/sub;
  for(const P of panels){if(!P.on)continue;
   if(P.act){const {pos,base,vel,nv,no,ni,nw}=P;let mv=0;
@@ -581,25 +546,15 @@ function softStep(dt){const sub=2,h=Math.min(dt,.033)/sub;
      if(m>YIELD){const sh=(m-YIELD)*.15;base[k]+=ux/m*sh;base[k+1]+=uy/m*sh;base[k+2]+=uz/m*sh;P.sum+=sh;dmgSum+=sh}
      mv+=Math.abs(vel[k])+Math.abs(vel[k+1])+Math.abs(vel[k+2])}}
    upd(P);if(mv<.0008*nv*sub)P.act=false}
-  if(P.hitE>0){if(P.hitE>P.tear&&P.crush>.3)detach(P);P.hitE=0}}}
-const wBX=[];
-function breakWheel(i){if(wBroke[i])return;wBroke[i]=1;const m=wheels[i],g=G[['wheelFL','wheelFR','wheelRL','wheelRR'][i]],X={pos:g.pos,nv:g.pos.length/3,half:[.15,.38,.38],sc:V().r/.385},nmw=['Front Left','Front Right','Rear Left','Rear Right'][i];
- const p=m.position,q=m.rotationQuaternion,v=body.GetLinearVelocity(),id=physDebris(X,[p.x,p.y,p.z],[q.x,q.y,q.z,q.w],32,[v.GetX()+(i%2?2:-2),v.GetY()+1.2,v.GetZ()]);
- X.body=id;wBX[i]=X;dyn.push({m,b:id,P:X});AU.hit(.9,true);rebuildVehicle();$('vdt').textContent=nmw+' Wheel Detached';vdT=performance.now();toast(nmw+' wheel detached')}
-function restoreWheels(){let any=false;for(let i=0;i<4;i++){if(!wBroke[i])continue;any=true;const X=wBX[i],k=dyn.findIndex(d=>d.P===X);if(k>=0)dyn.splice(k,1);physRm(X.body);wBroke[i]=0}if(any)rebuildVehicle()}
-function shed(X){if(X.gone)return;X.gone=true;readBody();const bp0=body.GetPosition(),o=rotv(bq,...X.c),wx=bp0.GetX()+o[0],wy=bp0.GetY()+o[1],wz=bp0.GetZ()+o[2];
- const v=body.GetLinearVelocity(),id=physDebris(X,[wx,wy,wz],[bq.x,bq.y,bq.z,bq.w],X.mass,[v.GetX(),v.GetY()+.5,v.GetZ()]);
- X.m.parent=null;X.m.position.set(wx,wy,wz);X.m.rotationQuaternion=new BABYLON.Quaternion(bq.x,bq.y,bq.z,bq.w);X.body=id;dyn.push({m:X.m,b:id,P:X});AU.hit(.6,true)}
-function restoreShed(){for(const X of skinC){if(!X.gone)continue;const k=dyn.findIndex(d=>d.P===X);if(k>=0)dyn.splice(k,1);physRm(X.body);X.body=null;X.m.parent=truck;X.m.rotationQuaternion=null;X.m.rotation.set(0,0,0);X.m.position.set(...X.c);X.gone=false}}
-
-function detach(P,quiet){if(!P.on)return;P.on=false;readBody();const bp0=body.GetPosition(),o=rotv(bq,...P.c),wx=bp0.GetX()+o[0],wy=bp0.GetY()+o[1],wz=bp0.GetZ()+o[2];
- const v=body.GetLinearVelocity(),id=physDebris(P,[wx,wy,wz],[bq.x,bq.y,bq.z,bq.w],P.mass,[v.GetX()+(Math.random()-.5)*2,v.GetY()+1.5,v.GetZ()+(Math.random()-.5)*2]);
- const m=P.m;m.parent=null;m.position.set(wx,wy,wz);m.rotationQuaternion=new BABYLON.Quaternion(bq.x,bq.y,bq.z,bq.w);P.body=id;dyn.push({m,b:id,P});if(!quiet)AU.hit(.8,true)}
-function repair(){latReset();restoreShed();restoreWheels();panels.forEach(P=>{if(!P.on){const k=dyn.findIndex(d=>d.P===P);if(k>=0)dyn.splice(k,1);physRm(P.body);P.body=null;
-  P.m.parent=truck;P.m.rotationQuaternion=null;P.m.rotation.set(0,0,0);P.m.position.set(...P.c);P.on=true}
- P.pos.set(P.rest);P.base.set(P.rest);P.vel.fill(0);P.sum=0;P.act=false;P.hitE=0;P.crush=0;upd(P)});dmgSum=0;compReset();stripPanels()}
-function stripPanels(){applyCage();(V().strip||[]).forEach(n=>{const P=panels.find(p=>p.name===n);if(P&&P.on)detach(P,true)})}
-function syncDyn(){const D=SN.deb;if(!D)return;for(const d of dyn){const o=SN.debIdx.get(d.b);if(o===undefined)continue;d.m.position.set(D[o+1],D[o+2],D[o+3]);d.m.rotationQuaternion.set(D[o+4],D[o+5],D[o+6],D[o+7])}}
+  if(P.hitE>0)P.hitE=0}}
+// wheels are solver nodes now: a torn-off wheel just drives away on its own hub nodes (wBroke stays 0)
+function repair(){latReset();panels.forEach(P=>{P.on=true;P.pos.set(P.rest);P.base.set(P.rest);P.vel.fill(0);P.sum=0;P.act=false;P.hitE=0;P.crush=0;upd(P)});dmgSum=0;compReset();PW.postMessage({t:'repair'});stripPanels()}
+/* derby: the loose panels are held by weak beams; a moment after spawning the remaining ones are released so they visibly fall off */
+function stripPanels(){applyCage();clearTimeout(stripPanels.t);const g=V().strip||[];if(g.length)stripPanels.t=setTimeout(()=>{if(state==='play'||state==='pause')PW.postMessage({t:'release',groups:g})},900)}
+function applyDmg(){const dm=SN.dmg,at=SN.att;if(!dm)return;let sum=0;
+ for(const P of panels){const g=JC.gid.get(P.name);if(g===undefined)continue;P.crush=dm[g]*.5;P.on=P.name==='cab'||at[g]>.34}
+ for(const id in comps){const c=comps[id],gs=JC.comps[id];if(!gs)continue;let d=0;for(const n of gs){const g=JC.gid.get(n);if(g!==undefined)d=Math.max(d,dm[g])}const h=clamp(1-d,0,1);if(Math.abs(h-c.h)>.012)setH(c,h)}
+ for(let g=0;g<dm.length;g++)sum+=dm[g];dmgSum=sum/dm.length*14*1.6}
 // ---- mechanical components (each has health, visuals, and gameplay effects) ----
 const comps={},mkC=(id,name,pos,r,shield,ms)=>{ms.forEach(m=>m.setPivotPoint(m.getBoundingInfo().boundingBox.center.clone()));comps[id]={id,name,h:1,pos,r,shield,ms,base:ms.map(m=>({p:m.position.clone(),r:m.rotation.clone()}))}};
 mkC('eng','Engine',[0,.1,1.55],.7,['hood','grille'],[G.eng.m]);mkC('rad','Radiator',[0,.1,2.1],.55,['grille','fbump'],[G.rad.m]);mkC('trans','Gearbox',[0,-.3,.5],.6,[],[G.trans.m]);
@@ -610,12 +565,9 @@ const skinC=[];let XEXH=null,XDIFF=null;   // engine, radiator, gearbox, tank, e
 for(const[id,n,amp]of[['eng','eng',.1],['rad','rad',.08],['trans','trans',.1],['tank','tank',.1],['exh','exh',.22],['diff','diff',.14]]){const g=G[n],X={name:n,m:g.m,pos:g.pos,rest:g.pos.slice(),c:g.c,nv:g.pos.length/3,I:g.I,nor:g.nor,on:true,comp:comps[id],amp,mass:id==='exh'?10:30,gone:false};
  const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];for(let i=0;i<X.nv;i++)for(let k=0;k<3;k++){const v=X.rest[i*3+k];if(v<mn[k])mn[k]=v;if(v>mx[k])mx[k]=v}
  X.half=mn.map((v,k)=>Math.max((mx[k]-v)/2,.03));if(id==='exh'){X.sag=true;X.zc=(mn[2]+mx[2])/2;X.zh=Math.max(.2,(mx[2]-mn[2])/2);XEXH=X}
- if(id==='diff')XDIFF=X;mkSkin(X);skinC.push(X)}
+ if(id==='diff')XDIFF=X;mkSkin(X,gnodes(n));skinC.push(X)}
 function setH(c,h){c.h=clamp(h,0,1);const t=1-c.h;c.ms.forEach((m,i)=>{const b=c.base[i];m.rotation.x=b.r.x+.1*t*(i%2?-1:1);m.rotation.z=b.r.z+.08*t*(i%3?1:-1);m.renderOverlay=t>.05;m.overlayColor=C3(.9,.15,0);m.overlayAlpha=t*.55});c.hy=-.05*t;compPos(c);compWarp=true;
- if(c.id[0]==='w'){PW.postMessage({t:'wf',i:+c.id[1],f:lerp(.7,V().f,c.h)})}}
-function hurt(hx,hy,hz,dmg){for(const k in comps){const c=comps[k],d=Math.hypot(c.pos[0]-hx,c.pos[1]-hy,c.pos[2]-hz),rr=c.r+.8;if(d>=rr)continue;
- const cov=c.shield.length&&c.shield.every(n=>{const P=panelBy(n);return P&&P.on&&P.crush<.35})?.3:1;setH(c,c.h-dmg*cov*(1-d/rr))}}
-function landHurt(dy){for(let i=0;i<4;i++){const c=comps['w'+i];setH(c,c.h-Math.max(0,dy-3)*.02)}}
+}
 let coolant=1,temp=88,fuel=1,smokeI=0,steamI=0;
 function compReset(){for(const k in comps)setH(comps[k],1);coolant=1;temp=88;fuel=1}
 function vehState(dt,fw,live){const e=comps.eng.h,r=comps.rad.h,tr=comps.trans.h,k=comps.tank.h,load=Math.abs(fw)*(T.rpm/5600);
@@ -686,7 +638,7 @@ let hc=0,vdT=0;const vdC={},vdB={},LP=['','Dented','Heavily Dented','Crushed','D
  VDC=[['d_rad','rad','Radiator'],['d_eng','eng','Engine'],['d_eng2','eng'],['d_ds','trans','Transmission'],['d_tank','tank','Fuel Tank'],['d_ex','exh','Exhaust'],['d_df','diff','Rear Axle'],['d_a0','w0','Front Left Suspension'],['d_w0','w0'],['d_a1','w1','Front Right Suspension'],['d_w1','w1'],['d_a2','w2','Rear Left Suspension'],['d_w2','w2'],['d_a3','w3','Rear Right Suspension'],['d_w3','w3']];
 function vdSet(id,h,nm,lab){const c=vdCol(h);if(vdC[id]!==c){vdC[id]=c;const st=$(id).style;if(id==='d_ex')st.stroke=c;else{st.fill=c}}
  if(nm){const b=bkt(h),p=vdB[id]||0;if(b>p){vdT=performance.now();$('vdt').textContent=nm+' '+lab[b]}vdB[id]=b}}
-function compHud(){if(state==='menu'||++hc%8)return;smoke.emitRate=smokeI*35*(.4+engD);steam.emitRate=steamI*40;if(XEXH&&!XEXH.gone&&comps.exh.h<.08)shed(XEXH);for(let i=0;i<4;i++)if(!wBroke[i]&&comps['w'+i].h<.08)breakWheel(i);if(XDIFF&&!XDIFF.gone&&comps.diff.h<.06){shed(XDIFF);setH(comps.w2,0);setH(comps.w3,0)}
+function compHud(){if(state==='menu'||++hc%8)return;smoke.emitRate=smokeI*35*(.4+engD);steam.emitRate=steamI*40;
  for(const[id,ns,nm]of VDP){let h=1;for(const n of ns)h=Math.min(h,pH(n));vdSet(id,h,nm,LP)}
  for(const[id,k,nm]of VDC)vdSet(id,comps[k].h,nm,LC);
  $('vdt').style.opacity=performance.now()-vdT<6000?1:0;
@@ -733,20 +685,20 @@ const AU={ctx:null,imp:0,last:0,
   o.onended=()=>this.imp--}};
 const arm=()=>{AU.init();AU.ctx.resume()};addEventListener('keydown',arm,{once:true});addEventListener('pointerdown',arm,{once:true});try{AU.init()}catch(e){console.warn('audio pre-init',e)}
 // ---- state, input, UI ----
-let camOY=0,camOP=0,camZ=1;let state='boot';const K={};let ign=true,gHold=0,clutchF=1,engD=0,exD=0,gearSel=0,fg=1,curG=0,shT=0,steerSign=1,cal=0,calLock=false,steer=0,camMode=0,camYaw=0,orbit=0,scrape=0,cd=0,dmgPct=0,rumble=0,slow=false,rollK=0,lastRum=0,GP=null,gpPrev=[];
+const CAMS=[{y:0,p:0,z:1},{y:0,p:0,z:1},{y:0,p:0,z:1}],CO=()=>CAMS[camMode];   // every camera keeps its own look/zoom offset: the chase anchor no longer leaks into the other views
+let state='boot';const K={};let ign=true,gHold=0,clutchF=1,engD=0,exD=0,gearSel=0,fg=1,curG=0,shT=0,steerSign=1,cal=0,calLock=false,steer=0,camMode=0,camYaw=0,orbit=0,scrape=0,cd=0,dmgPct=0,rumble=0,slow=false,rollK=0,lastRum=0,GP=null,gpPrev=[];
 const T={on:1,rpm:900,maxRpm:5600,throttle:0,speed:0,slip:0,scrape:0},IN={steer:0,thr:0,brk:0,hand:0,analog:false};
 const down=a=>K[S.keys[a]]||K[ALT[a]];
 function toast(t){A()?.toast?.(t.slice(0,140));const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
 function go(s){state=s;inGame=s==='play'||s==='pause'||s==='radial'||s==='gallery';show('esc',s==='pause');show('rad',s==='radial');show('hud',inGame&&s!=='gallery');if(s==='menu'){feActive=true;show('menu',true);show('cfg',false);show('opts',false);show('sbar',true);document.body.classList.remove('live');try{AU.ctx.suspend()}catch(e){}}}
 let drvTxt='';function hudDrv(){const t=`<b>${V().n}</b> · ${DRV.awd?'4WD':'2WD'} · diff ${['open','rear locked','all locked'][DRV.lock]}${slow?' · <b>slow-mo</b>':''}`;if(t!==drvTxt){drvTxt=t;$('drv').innerHTML=t}}
-function resetTruck(){physTp(SP.x,Math.max(SP.y,H(SP.x,SP.z)+1.4),SP.z,SP.yaw);repair();steer=0;camYaw=SP.yaw}
+function resetTruck(){physTp(SP.x,Math.max(SP.y-.6,H(SP.x,SP.z)+.95),SP.z,SP.yaw);repair();steer=0;camYaw=SP.yaw}
 /* R and the pause menu return to the spawn point; radial "Repair here" repairs in place and moves the spawn point to where the truck stands */
 function setSpawn(){readBody();const p=body.GetPosition();SP.x=p.GetX();SP.z=p.GetZ();SP.y=p.GetY()+.5;SP.yaw=Math.atan2(2*(bq.x*bq.z+bq.w*bq.y),1-2*(bq.x*bq.x+bq.y*bq.y))}
 // flips the truck upright where it is, without touching the damage
-function uprightTruck(){const q=body.GetRotation(),x=q.GetX(),y=q.GetY(),z=q.GetZ(),w=q.GetW(),yaw=Math.atan2(2*(x*z+w*y),1-2*(x*x+y*y)),p=body.GetPosition();
- physTp(p.GetX(),Math.max(p.GetY(),H(p.GetX(),p.GetZ())+1)+.9,p.GetZ(),yaw);toast('Upright, damage kept')}
-function resetWorld(){dyn.forEach(d=>{if(!d.home)return;const id=d.b.GetID();RP.Set(...d.home);RQ.Set(0,0,0,1);bi.SetPosition(id,RP,J.EActivation_Activate);bi.SetRotation(id,RQ,J.EActivation_Activate);bi.SetLinearVelocity(id,ZV);bi.SetAngularVelocity(id,ZV)});
- SP.x=SX;SP.y=SY;SP.z=0;SP.yaw=0;physTp(SX,SY,0,0);
+function uprightTruck(){PW.postMessage({t:'upright',dy:1});toast('Upright, damage kept')}
+function resetWorld(){
+ SP.x=SX;SP.y=SY;SP.z=0;SP.yaw=0;physTp(SX,Math.max(SY-.6,H(SX,0)+.95),0,0);
  repair();steer=0;gearSel=0;fg=1;curG=0;shT=0;camYaw=0}
 function toggleDrive(){DRV.awd=DRV.awd?0:1;if(!DRV.awd&&DRV.lock>1)DRV.lock=1;rebuildVehicle();hudDrv();toast(DRV.awd?'4WD engaged':'2WD, rear drive')}
 function cycleLock(){DRV.lock=(DRV.lock+1)%(DRV.awd?3:2);rebuildVehicle();hudDrv();toast('Diff lock: '+['open','rear locked','all locked'][DRV.lock])}
@@ -754,6 +706,31 @@ function toggleSlow(){slow=!slow;hudDrv();toast(slow?'Slow motion 0.25x':'Normal
 function wheelScale(){wheels.forEach(w=>w.scaling.setAll(V().r/.385))}
 function applyVeh(id,keep){S.veh=id;if(!keep)delete S.cfg;DRV.awd=S.cfg?.awd??V().awd;DRV.lock=S.cfg?.lock??V().lock;rebuildVehicle();wheelScale();repair();if(!galLive)save();hudDrv();if(!galLive)toast(V().n+' setup')}
 function nextSetup(){applyVeh(VEHS[(VEHS.indexOf(S.veh)+1)%VEHS.length])}
+// ---- node view: hold Ctrl to see the soft-body nodes and beams (blue = compressed, red = stretched); Ctrl + left-drag pulls a node ----
+const NV={on:false,pos:null,st:null,mesh:null,hl:null,lines:null,mtx:null,lp:[],lc:[],drag:null,hover:-1,dist:1,mx:0,my:0,v:new BABYLON.Vector3(),o:new BABYLON.Vector3()};
+function nvBuild(){const nn=JC.nn,nb=JC.nb,mk=(n,d,c)=>{const m=BABYLON.MeshBuilder.CreateSphere(n,{diameter:d,segments:6},scene),t=new BABYLON.StandardMaterial(n+'m',scene);t.disableLighting=true;t.emissiveColor=c;m.material=t;m.applyFog=false;m.isPickable=false;m.alwaysSelectAsActiveMesh=true;m.renderingGroupId=1;return m};
+ NV.mesh=mk('nv',.085,new BABYLON.Color3(1,.55,.15));NV.hl=mk('nvh',.17,new BABYLON.Color3(1,1,1));
+ NV.mtx=new Float32Array(nn*16);for(let i=0;i<nn;i++){NV.mtx[i*16]=NV.mtx[i*16+5]=NV.mtx[i*16+10]=NV.mtx[i*16+15]=1}NV.mesh.thinInstanceSetBuffer('matrix',NV.mtx,16,false);
+ for(let b=0;b<nb;b++){NV.lp.push([new BABYLON.Vector3(),new BABYLON.Vector3()]);NV.lc.push([new BABYLON.Color4(.6,.6,.6,1),new BABYLON.Color4(.6,.6,.6,1)])}
+ NV.lines=BABYLON.MeshBuilder.CreateLineSystem('nvl',{lines:NV.lp,colors:NV.lc,updatable:true},scene);NV.lines.isPickable=false;NV.lines.alwaysSelectAsActiveMesh=true;NV.lines.renderingGroupId=1;
+ try{scene.setRenderingAutoClearDepthStencil(1,true,true,true)}catch(e){}}
+function nvScreen(){const r=canvas.getBoundingClientRect(),W=engine.getRenderWidth(),H=engine.getRenderHeight();return[(NV.mx-r.left)*W/r.width,(NV.my-r.top)*H/r.height,W,H]}
+function nvUpdate(){const want=state==='play'&&!!(K.ControlLeft||K.ControlRight);
+ if(want!==NV.on){NV.on=want;PW.postMessage({t:'nodes',on:want?1:0});if(NV.mesh){NV.mesh.setEnabled(want);NV.lines.setEnabled(want);NV.hl.setEnabled(want)}if(!want&&NV.drag!==null){NV.drag=null;PW.postMessage({t:'drag',i:-1})}}
+ if(!want||!NV.pos)return;if(!NV.mesh)nvBuild();
+ const P=NV.pos,nn=JC.nn,nb=JC.nb,st=NV.st;for(let i=0;i<nn;i++){NV.mtx[i*16+12]=P[i*3];NV.mtx[i*16+13]=P[i*3+1];NV.mtx[i*16+14]=P[i*3+2]}NV.mesh.thinInstanceBufferUpdated('matrix');
+ for(let b=0;b<nb;b++){const a=JC.ba[b]*3,c=JC.bb[b]*3,l=NV.lp[b],q=NV.lc[b],s=st[b];
+  if(s>8){l[0].set(P[a],P[a+1],P[a+2]);l[1].set(P[a],P[a+1],P[a+2]);continue}
+  l[0].set(P[a],P[a+1],P[a+2]);l[1].set(P[c],P[c+1],P[c+2]);const r=clamp(s*45,0,1),u=clamp(-s*45,0,1),R=.55+.45*r-.3*u,G=.55-.35*(r+u),Bl=.55+.45*u-.3*r;q[0].set(R,G,Bl,1);q[1].set(R,G,Bl,1)}
+ BABYLON.MeshBuilder.CreateLineSystem(null,{lines:NV.lp,colors:NV.lc,instance:NV.lines});
+ const [sx,sy,W,H]=nvScreen();
+ if(NV.drag===null){let best=-1,bd=34*34*(W/Math.max(1,canvas.getBoundingClientRect().width))**2;const vp=cam.viewport.toGlobal(W,H),tm=scene.getTransformMatrix();
+  for(let i=0;i<nn;i++){NV.v.set(P[i*3],P[i*3+1],P[i*3+2]);BABYLON.Vector3.ProjectToRef(NV.v,BABYLON.Matrix.IdentityReadOnly,tm,vp,NV.o);if(NV.o.z<0||NV.o.z>1)continue;const d=(NV.o.x-sx)**2+(NV.o.y-sy)**2;if(d<bd){bd=d;best=i}}NV.hover=best}
+ else{const ray=scene.createPickingRay(sx,sy,BABYLON.Matrix.Identity(),cam),d=NV.dist;PW.postMessage({t:'drag',i:NV.drag,x:ray.origin.x+ray.direction.x*d,y:ray.origin.y+ray.direction.y*d,z:ray.origin.z+ray.direction.z*d})}
+ const hi=NV.drag!==null?NV.drag:NV.hover;if(hi>=0){NV.hl.setEnabled(true);NV.hl.position.set(P[hi*3],P[hi*3+1],P[hi*3+2])}else NV.hl.setEnabled(false)}
+addEventListener('pointermove',e=>{NV.mx=e.clientX;NV.my=e.clientY},true);
+addEventListener('pointerdown',e=>{if(!NV.on||e.button!==0||NV.hover<0||!NV.pos)return;NV.drag=NV.hover;const P=NV.pos,i=NV.drag;NV.dist=Math.hypot(cam.position.x-P[i*3],cam.position.y-P[i*3+1],cam.position.z-P[i*3+2])},true);
+addEventListener('pointerup',()=>{if(NV.drag!==null){NV.drag=null;PW.postMessage({t:'drag',i:-1})}},true);
 const act={gallery(){if(MODE==='gallery')galOpen();else notify('WNG_GALLERY')},galprev(){galShow(-1)},galnext(){galShow(1)},galclose(){galClose()},galdl(){galDl()},begin(){save();feActive=false;try{AU.ctx.resume()}catch(e){}['menu','cfg','opts','sbar'].forEach(i=>show(i,false));applyVeh(S.veh,true);act.play()},play(){resetWorld();go('play');toast(`Welcome to the coast, ${plate}. Neutral: X for drive, Z for reverse`);canvas.focus()},resume(){go('play')},reset(){resetTruck();go('play')},upright(){uprightTruck();go('play')},reload(){resetWorld();go('play')},home(){killSelf();notify('WNG_HOME')},
  opts(){show('opts',true);tab('ctl')},close(){show('opts',false);save()},quit(){save();const a=A();if(a?.quit)a.quit();else if(window.arbiterQuit)window.arbiterQuit();else toast('Exit is available inside Arbiter')}};
 Object.assign(ACT,act);
@@ -775,7 +752,7 @@ const SH=[{n:'menu-background',veh:'crawler',x:67,z:-300,hy:0,az:.9,el:.1,d:8.5,
 const gURL={};let gIdx=0,gPrev='play',gCam=0,gBusy=false,gSave=null,galLive=false;
 const frames=async n=>{for(let i=0;i<n;i++)await Promise.race([new Promise(r=>requestAnimationFrame(r)),new Promise(r=>setTimeout(r,150))])};
 async function shoot(sh){galLive=true;try{
- applyVeh(sh.veh,true);const hy=sh.hy,vs=sh.v||0;physTp(sh.x,H(sh.x,sh.z)+1.4,sh.z,hy,Math.sin(hy)*vs,0,Math.cos(hy)*vs);
+ applyVeh(sh.veh,true);const hy=sh.hy,vs=sh.v||0;physTp(sh.x,H(sh.x,sh.z)+.95,sh.z,hy,Math.sin(hy)*vs,0,Math.cos(hy)*vs);
  SUNV.copyFrom(new BABYLON.Vector3(...sh.sun).normalize());skyM.setVector3('sunDir',SUNV);hemi.intensity=sh.light?sh.light[0]:.75;dl.intensity=sh.light?sh.light[1]:.9;
  await physSteps(Math.round((sh.sim||1.4)/FD));   // let the suspension settle (or fly)
  gfx(PRE.Ultra);
@@ -794,7 +771,7 @@ function killSelf(){if(dead)return;dead=true;try{PW.terminate()}catch(e){}try{en
 window.addEventListener('message',e=>{if(e.data&&e.data.type==='WNG_KILL')killSelf()});
 function galClose(){if(gBusy)return;if(MODE==='gallery'){killSelf();notify('WNG_GALLERY_CLOSE');return}show('gal',false);SUNV.copyFrom(SUN0);skyM.setVector3('sunDir',SUNV);hemi.intensity=.75;dl.intensity=.9;S.veh=gSave.v;if(gSave.c)S.cfg=gSave.c;else delete S.cfg;camMode=gCam;gfx();engine.resize();applyVeh(S.veh,true);resetWorld();go(gPrev==='menu'?'menu':'pause')}
 // ---- radial menu (E) ----
-const RC=[['Other',[['Options','Open the options menu',()=>{go('pause');act.opts()}],['Camera','Switch between chase and cockpit camera',()=>camMode=(camMode+1)%2],['Main menu','Return to the main menu',()=>act.home()],['Exit game','Quit the game',()=>act.quit()]]],
+const RC=[['Other',[['Options','Open the options menu',()=>{go('pause');act.opts()}],['Camera','Cycle chase, cockpit and hood camera',()=>camMode=(camMode+1)%3],['Main menu','Return to the main menu',()=>act.home()],['Exit game','Quit the game',()=>act.quit()]]],
  ['Fun Stuff',[['Slow motion','Toggle 0.25x time',toggleSlow],['Reload map','Reset the map objects and the truck',()=>act.reload()]]],
  ['Repair',[['Reset and repair','Return to the spawn point, repaired',resetTruck],['Upright recover','Flip upright, keep the damage',uprightTruck],['Repair here','Repair in place and make this your spawn point',()=>{repair();setSpawn();toast('Repaired, spawn point set here')}]]],
  ['Quick Actions',[['Ignition','Engine on or off',()=>{ign=!ign;toast(ign?'Engine started':'Engine off')}],['2WD / 4WD','Toggle four wheel drive',toggleDrive],['Diff lock','Cycle differential lock',cycleLock]]],
@@ -812,7 +789,7 @@ function rrun(i){const x=RC[rcat][1][i];if(!x)return;radial(false);x[2]()}
 $('rad').addEventListener('mouseover',e=>{const p=e.target.closest('[data-i]');if(p)rhov(+p.dataset.i)});
 $('rad').addEventListener('click',e=>{const t=e.target.closest('[data-r]');if(t){rcat=+t.dataset.r;rsel=-1;rdraw();return}const p=e.target.closest('[data-i]');if(p)rrun(+p.dataset.i)});
 function tab(t){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t===t));const o=$('ob');
- if(t==='ctl'){o.innerHTML=Object.keys(LBL).map(a=>`<div class="row"><label>${LBL[a]}</label><button class="key" data-k="${a}">${S.keys[a].replace(/^Key|^Arrow/,m=>m==='Arrow'?'↑ ':'')}</button></div>`).join('')+`<div class="row"><label>Arrow keys<small>Always work for driving</small></label></div><div class="row"><label>Mouse<small>Right-drag (or Alt+left-drag) moves the camera anchor, wheel zooms, double right-click resets</small></label></div><div class="row"><label>Gamepad<small>Left stick steer, triggers throttle and brake, A handbrake, bumpers shift, Y reset, X upright, B camera, D-pad: 4WD, diff lock, slow-mo, setup</small></label></div><button class="btn" id="kr">Restore defaults</button>`;
+ if(t==='ctl'){o.innerHTML=Object.keys(LBL).map(a=>`<div class="row"><label>${LBL[a]}</label><button class="key" data-k="${a}">${S.keys[a].replace(/^Key|^Arrow/,m=>m==='Arrow'?'↑ ':'')}</button></div>`).join('')+`<div class="row"><label>Arrow keys<small>Always work for driving</small></label></div><div class="row"><label>Mouse<small>Right-drag (or Alt+left-drag) moves the camera anchor, wheel zooms, double right-click resets. Hold Ctrl to see the soft-body nodes and beams, and drag a node with the left mouse button to pull the car</small></label></div><div class="row"><label>Gamepad<small>Left stick steer, triggers throttle and brake, A handbrake, bumpers shift, Y reset, X upright, B camera, D-pad: 4WD, diff lock, slow-mo, setup</small></label></div><button class="btn" id="kr">Restore defaults</button>`;
   o.querySelectorAll('.key').forEach(b=>b.onclick=()=>{wait=b.dataset.k;b.textContent='Press a key';b.classList.add('wait')});$('kr').onclick=()=>{S.keys={...DK};save();tab('ctl')}}
  else if(t==='aud'){o.innerHTML=`<div class="row"><label>Music volume<small id="a1v">${S.mvol??55}%</small></label><input id="a1" type="range" min="0" max="100" value="${S.mvol??55}"></div><div class="row"><label>Engine and effects volume<small id="a2v">${S.svol??100}%</small></label><input id="a2" type="range" min="0" max="100" value="${S.svol??100}"></div>`;
   $('a1').oninput=e=>{S.mvol=+e.target.value;$('a1v').textContent=S.mvol+'%';save()};$('a2').oninput=e=>{S.svol=+e.target.value;$('a2v').textContent=S.svol+'%';save()}}
@@ -827,10 +804,10 @@ function tab(t){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle(
  <div class="row"><label>Frame rate limit</label><select id="g3">${[[30,'30 FPS'],[60,'60 FPS (default)'],[0,'Unlimited']].map(([v,l])=>`<option value="${v}" ${S.fps===v?'selected':''}>${l}</option>`).join('')}</select></div>
  <div class="row"><label>Shadows</label><input id="g4" type="checkbox" ${S.shadows?'checked':''}></div>
  <div class="row"><label>Field of view<small id="g5v">${S.fov}°</small></label><input id="g5" type="range" min="55" max="95" value="${S.fov}"></div>
- <div class="row"><label>Gallery<small>Renders showcase images at top quality in a separate instance, so your world stays untouched</small></label><button class="btn" data-a="gallery">Open</button></div><div class="row"><label>Physics rate<small>Auto follows the quality preset; higher is more stable</small></label><select id="g7">${['auto',240,360,480].map(v=>`<option value="${v}" ${(S.phz||'auto')==v?'selected':''}>${v==='auto'?'Auto':v+' Hz'}</option>`).join('')}</select></div><div class="row"><label>Renderer<small>Auto uses WebGPU when the browser supports it. Applies the next time freeroam starts</small></label><select id="g8"><option value="auto" ${S.renderer!=='webgl'&&S.renderer!=='webgpu'?'selected':''}>Auto (WebGPU if supported)</option><option value="webgpu" ${S.renderer==='webgpu'?'selected':''}>WebGPU</option><option value="webgl" ${S.renderer==='webgl'?'selected':''}>WebGL</option></select></div><div class="row"><label>Speed units</label><select id="g6">${['mph','kph'].map(u=>`<option ${S.units===u?'selected':''}>${u}</option>`).join('')}</select></div>`;
+ <div class="row"><label>Gallery<small>Renders showcase images at top quality in a separate instance, so your world stays untouched</small></label><button class="btn" data-a="gallery">Open</button></div><div class="row"><label>Physics rate<small>Soft-body solver: 960 Hz, fixed</small></label></div><div class="row"><label>Renderer<small>Auto uses WebGPU when the browser supports it. Applies the next time freeroam starts</small></label><select id="g8"><option value="auto" ${S.renderer!=='webgl'&&S.renderer!=='webgpu'?'selected':''}>Auto (WebGPU if supported)</option><option value="webgpu" ${S.renderer==='webgpu'?'selected':''}>WebGPU</option><option value="webgl" ${S.renderer==='webgl'?'selected':''}>WebGL</option></select></div><div class="row"><label>Speed units</label><select id="g6">${['mph','kph'].map(u=>`<option ${S.units===u?'selected':''}>${u}</option>`).join('')}</select></div>`;
   $('g1').onchange=e=>{S.preset=e.target.value;const q=Q();S.scale=q.scale;S.shadows=q.shadows;gfxLater();tab('gfx')};
   $('g2').oninput=e=>{S.scale=+e.target.value;$('g2v').textContent=S.scale+'%';gfxLater()};$('g3').onchange=e=>{S.fps=+e.target.value};
-  $('g4').onchange=e=>{S.shadows=e.target.checked;gfxLater()};$('g5').oninput=e=>{S.fov=+e.target.value;$('g5v').textContent=S.fov+'°';gfxLater()};$('g6').onchange=e=>{S.units=e.target.value;save()};$('g7').onchange=e=>{S.phz=e.target.value;physCap=999;if(gameReady)setPhz();save()};$('g8').onchange=e=>{S.renderer=e.target.value;save();toast('Renderer applies the next time freeroam starts')}}}
+  $('g4').onchange=e=>{S.shadows=e.target.checked;gfxLater()};$('g5').oninput=e=>{S.fov=+e.target.value;$('g5v').textContent=S.fov+'°';gfxLater()};$('g6').onchange=e=>{S.units=e.target.value;save()};$('g8').onchange=e=>{S.renderer=e.target.value;save();toast('Renderer applies the next time freeroam starts')}}}
 let ssao=null,probe=null,lastProbe=0,fxK=1,fxSig='',fxLevel=0;
 function disposeFx(){
  try{if(probe){for(const m of Object.values(G.__mats))m.reflectionTexture=null;probe.dispose()}}catch(e){console.warn('probe dispose',e)}probe=null;
@@ -865,14 +842,14 @@ addEventListener('keydown',e=>{
  if(state==='radial'){e.preventDefault();if(e.code===S.keys.radial||e.code==='Escape'){radial(false);return}const n=RC[rcat][1].length;if(n&&e.code==='ArrowRight')rhov((rsel+1)%n);if(n&&e.code==='ArrowLeft')rhov((rsel<=0?n:rsel)-1);if(e.code==='Enter'&&rsel>=0)rrun(rsel);if(e.code==='ArrowUp'||e.code==='ArrowDown'){rcat=(rcat+(e.code==='ArrowDown'?1:RC.length-1))%RC.length;rsel=-1;rdraw()}return}
  if(e.code==='Escape'){if(!$('opts').hidden)act.close();else if(state==='play')go('pause');else if(state==='pause')go('play');return}
  K[e.code]=true;if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
- if(state==='play'&&!e.repeat){const k=S.keys;if(e.code===k.radial)radial(true);if(e.code===k.reset)resetTruck();if(e.code===k.upright)uprightTruck();if(e.code===k.cam)camMode=(camMode+1)%2;if(!ARCADE&&e.code===k.up)gearSel=Math.min(1,gearSel+1);if(!ARCADE&&e.code===k.down)gearSel=Math.max(-1,gearSel-1);
+ if(state==='play'&&!e.repeat){const k=S.keys;if(e.code===k.radial)radial(true);if(e.code===k.reset)resetTruck();if(e.code===k.upright)uprightTruck();if(e.code===k.cam)camMode=(camMode+1)%3;if(!ARCADE&&e.code===k.up)gearSel=Math.min(1,gearSel+1);if(!ARCADE&&e.code===k.down)gearSel=Math.max(-1,gearSel-1);
   if(e.code===k.ign){ign=!ign;toast(ign?'Engine started':'Engine off')}if(e.code===k.drive)toggleDrive();if(e.code===k.lock)cycleLock();if(e.code===k.slow)toggleSlow();if(e.code===k.setup)nextSetup()}});
 let rcd=false,lastRC=0,lpx=0,lpy=0;
 addEventListener('contextmenu',e=>{if(state==='play'||state==='radial')e.preventDefault()},true);
-addEventListener('pointerdown',e=>{if(state!=='play')return;lpx=e.clientX;lpy=e.clientY;if(e.button===2){const n=performance.now();if(n-lastRC<320){camOY=camOP=0;camZ=1}lastRC=n}},true);
+addEventListener('pointerdown',e=>{if(state!=='play')return;lpx=e.clientX;lpy=e.clientY;if(e.button===2){const n=performance.now();if(n-lastRC<320){CO().y=CO().p=0;CO().z=1}lastRC=n}},true);
 addEventListener('pointermove',e=>{const dx=e.clientX-lpx,dy=e.clientY-lpy;lpx=e.clientX;lpy=e.clientY;
- if(state==='play'&&((e.buttons&2)||(e.buttons&4)||((e.buttons&1)&&e.altKey))){camOY-=dx*.006;camOP=clamp(camOP+dy*.004,-.6,1.2)}},true);   // right-drag, middle-drag, or Alt+left-drag
-addEventListener('wheel',e=>{if(state==='play'&&camMode===0)camZ=clamp(camZ*(1+Math.sign(e.deltaY)*.08),.45,3)},{passive:true});
+ if(state==='play'&&((e.buttons&2)||(e.buttons&4)||((e.buttons&1)&&e.altKey))){CO().y-=dx*.006;CO().p=clamp(CO().p+dy*.004,-.6,1.2)}},true);   // right-drag, middle-drag, or Alt+left-drag
+addEventListener('wheel',e=>{if(state==='play'&&camMode===0)CO().z=clamp(CO().z*(1+Math.sign(e.deltaY)*.08),.45,3)},{passive:true});
 addEventListener('keyup',e=>K[e.code]=false);addEventListener('blur',()=>{for(const k in K)K[k]=false;rcd=false});document.addEventListener('visibilitychange',()=>{if(document.hidden&&(state==='play'||state==='radial'))go('pause')});
 {const k=S.keys,l=a=>k[a].replace(/^Key|^Arrow/,'');$('hint').innerHTML=`${l('throttle')}${l('left')}${l('brake')}${l('right')} drive, Space handbrake<br>${l('up')} shift up, ${l('down')} shift down<br>${l('reset')} reset, ${l('upright')} upright, ${l('cam')} camera<br>${l('drive')} 4WD, ${l('lock')} diff lock, ${l('slow')} slow-mo, ${l('setup')} setup, Esc menu, ${l('radial')} actions`}
 
@@ -882,7 +859,7 @@ function readInput(){IN.steer=(down('right')?1:0)-(down('left')?1:0);IN.thr=down
  const ax=g.axes[0]||0,dz=Math.abs(ax)<.12?0:Math.sign(ax)*(Math.abs(ax)-.12)/.88;if(dz!==0){IN.steer=clamp(dz,-1,1);IN.analog=true}
  const tr=g.buttons[7]?.value||0,tl=g.buttons[6]?.value||0;if(tr>.04){IN.thr=Math.max(IN.thr,tr);IN.thrA=tr>=IN.thr}if(tl>.04)IN.brk=Math.max(IN.brk,tl);if(g.buttons[0]?.pressed)IN.hand=1;
  const pr=i=>!!g.buttons[i]?.pressed&&!gpPrev[i];
- if(state==='play'){if(!ARCADE){if(pr(4))gearSel=Math.max(-1,gearSel-1);if(pr(5))gearSel=Math.min(1,gearSel+1)}if(pr(3))resetTruck();if(pr(2))uprightTruck();if(pr(1))camMode=(camMode+1)%2;if(pr(12))toggleDrive();if(pr(13))cycleLock();if(pr(14))toggleSlow();if(pr(15))nextSetup()}
+ if(state==='play'){if(!ARCADE){if(pr(4))gearSel=Math.max(-1,gearSel-1);if(pr(5))gearSel=Math.min(1,gearSel+1)}if(pr(3))resetTruck();if(pr(2))uprightTruck();if(pr(1))camMode=(camMode+1)%3;if(pr(12))toggleDrive();if(pr(13))cycleLock();if(pr(14))toggleSlow();if(pr(15))nextSetup()}
  if(pr(9)){if(state==='play')go('pause');else if(state==='pause')go('play')}
  gpPrev=g.buttons.map(b=>b.pressed)}
 // ---- simulation: 240 Hz ----
@@ -890,8 +867,8 @@ let FD=1/240,MAXS=8;const rotv=(q,x,y,z)=>{const ux=q.y*z-q.z*y,uy=q.z*x-q.x*z,u
 const bq=new BABYLON.Quaternion();let spd=0,vf=0,stepN=0,wrC=0,wsp=0;const vyBuf=new Float32Array(32);
 function readBody(){const q=body.GetRotation();bq.set(q.GetX(),q.GetY(),q.GetZ(),q.GetW())}
 function wheelRpm(){let t=0,n=0;try{for(const i of(DRV.awd?[0,1,2,3]:[2,3])){t+=Math.abs(con.GetWheel(i).GetAngularVelocity());n++}}catch(e){return 0}return t/n*9.549}   // driven wheel speed, rad/s to rpm
-function setPhz(){const h=Math.min(physCap,S.phz&&S.phz!=='auto'?+S.phz:(Q().hz||240));FD=1/h;MAXS=Math.ceil(.033/FD);if(physReady)PW.postMessage({t:'hz',hz:h})}
-setPhz();{wheelScale();await physStart();await physSteps(Math.round(1.25/FD));stripPanels();hudDrv()}
+function setPhz(){FD=1/960;MAXS=40}   // the soft-body solver is tuned for a fixed 960 Hz step
+setPhz();{wheelScale();await physStart();await physSteps(240);stripPanels();hudDrv()}
 {prog(94,'Warming up soft body');for(const P of panels){if(!P.on)continue;dent(P.c,[0,0,1],.05,.5,1,.75);P.act=true}for(let i=0;i<40;i++)softStep(.016);repair()}
 function respawnCheck(){const p=body.GetPosition();if(p.GetY()<-40||Math.abs(p.GetX())>HALF||Math.abs(p.GetZ())>HALF){resetTruck()}}
 let acc2=0,tprev=performance.now(),last=0,ema=16,fc=0,gaugeP=-1;const CG={p:0,pv:0,r:0,rv:0,h:0,hv:0},pV=[0,0,0],wsf=[null,null,null,null];
@@ -902,9 +879,8 @@ function frame(now){
  {if(!hold){eng.run=!!SN.run;const VS=vehState(dt*TS,SN.fwE,true);physInput(true,VS,TS);respawnCheck();scrape=Math.max(0,scrape-dt*1.6)}else physInput(false,null,TS);
   curG=SN.curG;steer=SN.steer;steerSign=SN.steerSign;T.throttle=Math.abs(SN.fwE);
   readBody();{const fq=rotv(bq,0,0,1);vf=SN.v[0]*fq[0]+SN.v[1]*fq[1]+SN.v[2]*fq[2];spd=Math.hypot(SN.v[0],SN.v[1],SN.v[2])}
-  if(hits.length){processHits();flushScrape()}
-  for(const s of SNQ.synth.splice(0))synthHit(s[0],s[1],s[2],s[3]);
-  for(const l of SNQ.lands.splice(0)){AU.hit(l/8,false);landHurt(l);rumble=Math.max(rumble,Math.min(1,l/10))}
+  if(SN.dmgNew){SN.dmgNew=false;applyDmg()}if(hits.length){processHits();flushScrape()}
+  for(const l of SNQ.lands.splice(0)){AU.hit(l/8,false);rumble=Math.max(rumble,Math.min(1,l/10))}
   for(const ev of SNQ.ev.splice(0))if(ev==='stall')toast('Engine stalled')}
  readBody();const p=body.GetPosition(),px=p.GetX(),py=p.GetY(),pz=p.GetZ();
  truck.position.set(px,py,pz);truck.rotationQuaternion.copyFrom(bq);
@@ -921,22 +897,23 @@ function frame(now){
    const amt=!hc2?0:S0.fx?clamp(spd/14,0,1)*(.3+.7*clamp(sl,0,1)):clamp((sl-.3)/.5,0,1)*clamp(spd/4+T.throttle*.5,0,1);fx.ps.emitRate=amt*55*fxK;fx.ps.updateSpeed=.02*(slow?.5:1)}}
  // brake / reverse lamps
  {const bk=!hold&&(IN.brk>.1||IN.hand>0),rv=curG<0,ls=(bk?'b':'n')+(rv?'r':'');if(lampT&&ls!==lampState){lampState=ls;lampT.emissiveColor=bk?C3(1,.1,.06):rv?C3(.75,.7,.6):C3(.28,.03,.02)}}
- syncDyn();AU.ts=slow?.25:1;if(USE_PUFF)puffUpdate(hold?0:dt*TS);AU.up(T,hold);
+ AU.ts=slow?.25:1;if(USE_PUFF)puffUpdate(hold?0:dt*TS);AU.up(T,hold);
  // camera
  const vv=[v.GetX(),v.GetY(),v.GetZ()];
  if(state==='menu'||state==='boot'){orbit+=dt*.12;cam.upVector.set(0,1,0);cam.position.set(px+Math.sin(orbit)*9,py+3,pz+Math.cos(orbit)*9);cam.setTarget(new BABYLON.Vector3(px,py+.8,pz))}
  else if(state==='gallery'){}
- else if(camMode===0){cam.upVector.set(0,1,0);const tgt=spd>3?Math.atan2(v.GetX(),v.GetZ()):Math.atan2(f[0],f[2]);let d=tgt-camYaw;d=Math.atan2(Math.sin(d),Math.cos(d));camYaw+=d*Math.min(1,dt*2.5);
-  const yw=camYaw+camOY,el=clamp(.197+camOP,-.12,1.45),ds=7.5*camZ,ce=Math.cos(el),wx=px-Math.sin(yw)*ce*ds,wz=pz-Math.cos(yw)*ce*ds,w=new BABYLON.Vector3(wx,Math.max(py+1.1+Math.sin(el)*ds,H(wx,wz)+.6),wz);cam.position=BABYLON.Vector3.Lerp(cam.position,w,Math.min(1,dt*8));cam.setTarget(new BABYLON.Vector3(px,py+1.1,pz))}
- else{ // cockpit: spring-damped pitch, roll and heave from chassis acceleration
+ else if(camMode===0){cam.minZ=.2;cam.upVector.set(0,1,0);const tgt=spd>3?Math.atan2(v.GetX(),v.GetZ()):Math.atan2(f[0],f[2]);let d=tgt-camYaw;d=Math.atan2(Math.sin(d),Math.cos(d));camYaw+=d*Math.min(1,dt*2.5);
+  const yw=camYaw+CO().y,el=clamp(.197+CO().p,-.12,1.45),ds=7.5*CO().z,ce=Math.cos(el),wx=px-Math.sin(yw)*ce*ds,wz=pz-Math.cos(yw)*ce*ds,w=new BABYLON.Vector3(wx,Math.max(py+1.1+Math.sin(el)*ds,H(wx,wz)+.6),wz);cam.position=BABYLON.Vector3.Lerp(cam.position,w,Math.min(1,dt*8));cam.setTarget(new BABYLON.Vector3(px,py+1.1,pz))}
+ else{ // cockpit (1) and hood (2): spring-damped pitch, roll and heave from chassis acceleration
   if(!hold&&dt>.001){const h=Math.min(dt,.033),l=rotv({x:-bq.x,y:-bq.y,z:-bq.z,w:bq.w},(vv[0]-pV[0])/dt,(vv[1]-pV[1])/dt,(vv[2]-pV[2])/dt),
    tg=[clamp(l[2],-30,30)*.0035,clamp(-l[0],-30,30)*.0032,clamp(-l[1],-30,30)*.0018];
    for(const[a,b,k]of[['p','pv',0],['r','rv',1],['h','hv',2]]){CG[b]+=((tg[k]-CG[a])*90-CG[b]*11)*h;CG[a]+=CG[b]*h}}
-  const o=rotv(bq,.36+camD[0],.8+CG.h+camD[1],.02+camD[2]),t=rotv(bq,.36+camD[0]+6*Math.sin(camOY),.72+CG.p*6+camD[1]-6*Math.sin(camOP),6*Math.cos(camOY)+camD[2]),u=rotv(bq,CG.r,1,0),ul=Math.hypot(CG.r,1);
+  const hd=camMode===2,ox=hd?0:.36+camD[0],oy=hd?.82+CG.h*.4:.8+CG.h+camD[1],oz=hd?1.4:.02+camD[2];if(hd)cam.minZ=.1;
+  const o=rotv(bq,ox,oy,oz),t=rotv(bq,ox+6*Math.sin(CO().y),(hd?.74+CG.p*3:.72+CG.p*6+camD[1])-6*Math.sin(CO().p),oz+6*Math.cos(CO().y)),u=rotv(bq,CG.r,1,0),ul=Math.hypot(CG.r,1);
   cam.upVector.set(u[0]/ul,u[1]/ul,u[2]/ul);cam.position.set(px+o[0],py+o[1],pz+o[2]);cam.setTarget(new BABYLON.Vector3(px+t[0],py+t[1],pz+t[2]))}
  pV[0]=vv[0];pV[1]=vv[1];pV[2]=vv[2];
  swh.rotationQuaternion=swhBase.multiply(BABYLON.Quaternion.RotationAxis(BABYLON.Axis.Y,-steer*2.8));
- skyM.setFloat('time',now/1000);if(probe&&now-lastProbe>1500){lastProbe=now;probe.position.set(px,py+1.2,pz);probe.cubeTexture.refreshRate=0}sunM.position.set(cam.position.x+SUNV.x*1500,cam.position.y+SUNV.y*1500,cam.position.z+SUNV.z*1500);
+ nvUpdate();skyM.setFloat('time',now/1000);if(probe&&now-lastProbe>1500){lastProbe=now;probe.position.set(px,py+1.2,pz);probe.cubeTexture.refreshRate=0}sunM.position.set(cam.position.x+SUNV.x*1500,cam.position.y+SUNV.y*1500,cam.position.z+SUNV.z*1500);
  if(pipe&&pipe.depthOfFieldEnabled)pipe.depthOfField.focusDistance=BABYLON.Vector3.Distance(cam.position,truck.position)*1000;
  if(!hold){softStep(dt*TS);chassisFx(dt*TS)}ckToggle();compHud();
  // gamepad rumble
@@ -947,7 +924,6 @@ function frame(now){
   dmgPct=Math.min(100,dmgSum/14*100);$('dmg').textContent=`Body integrity ${Math.round(100-dmgPct)}%`;if(!(++fc%20))$('fps').textContent=Math.round(1000/ema)+' FPS · '+gpuMode+' · '+Math.round(1/FD)+' Hz physics · gen '+WG.how}
  // adaptive render scale (Auto preset only)
  if(S.preset==='auto'&&state==='play'&&!(fc%150)&&ema>(1000/(S.fps||60))*1.25&&S.scale>50){S.scale-=5;gfx()}
- if((!S.phz||S.phz==='auto')&&state==='play'&&FD<1/240-1e-6&&!(fc%150)&&ema>(1000/(S.fps||60))*1.4){physCap=240;setPhz();toast('Physics rate lowered to 240 Hz for smooth frames')}
 }
 gfx();prog(97,'Compiling shaders');cam.position.set(SX+3,SY+2,-8);cam.setTarget(new BABYLON.Vector3(SX,SY,0));try{await scene.whenReadyAsync()}catch(e){}
 for(let i=0;i<4;i++){scene.render();await Promise.race([new Promise(r=>requestAnimationFrame(r)),new Promise(r=>setTimeout(r,120))])}
