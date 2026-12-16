@@ -4,12 +4,13 @@
       conditional request, so they no longer reload on every visit and new versions show up on the next launch.
    3. It also adds the COOP/COEP headers (this file replaces coi-serviceworker.js), so SharedArrayBuffer stays available on GitHub Pages.
    4. v3: the physics worker, the JBeam solver, the vehicle layer and the .jbeam file are fetched network-first, so a new build never runs against stale code.
+   5. v4: the solver extension and physics.wasm are network-first too (and precached for offline play).
    Bump VER whenever you want every player to drop the old cache. */
-const VER = 'v3';
+const VER = 'v4';
 const CACHE = 'webng-' + VER;
 const PRECACHE = [
   './', 'index.html', 'assets/engine-worklet.js',
-  'assets/physics-worker.js', 'assets/jbeam.js', 'assets/vehicle.js', 'assets/jbeam/b150.jbeam',
+  'assets/physics-worker.js', 'assets/jbeam.js', 'assets/jbeam-ext.js', 'assets/physics.wasm', 'assets/vehicle.js', 'assets/jbeam/b150.jbeam',
   'assets/webng_truck.glb', 'assets/webngdrive-soundtrack.mp3',
   'assets/vendor/babylon.js',
   'assets/vendor/twgsl.js', 'assets/vendor/twgsl.wasm',
@@ -93,7 +94,7 @@ async function head(req) {
   try { return coi(await fetch(req)); } catch (err) { return new Response(null, { status: 504 }); }
 }
 
-const LIVE = /(\/|^)(index\.html|engine-worklet\.js|physics-worker\.js|jbeam\.js|vehicle\.js|[^/]+\.jbeam)$/;
+const LIVE = /(\/|^)(index\.html|engine-worklet\.js|physics-worker\.js|jbeam\.js|jbeam-ext\.js|physics\.wasm|vehicle\.js|[^/]+\.jbeam)$/;
 self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.cache === 'only-if-cached' && r.mode !== 'same-origin') return;

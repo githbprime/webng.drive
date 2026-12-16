@@ -31,6 +31,16 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      # Rebuilds assets/physics.wasm from assets/physics-rs on every deploy. If this step fails, the physics.wasm that is committed in the repo is used.
+      - name: Build physics.wasm (Rust)
+        continue-on-error: true
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo build --release --target wasm32-unknown-unknown --manifest-path assets/physics-rs/Cargo.toml
+          cp assets/physics-rs/target/wasm32-unknown-unknown/release/webng_phys.wasm assets/physics.wasm
+      - name: Remove build output
+        if: always()
+        run: rm -rf assets/physics-rs/target
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact

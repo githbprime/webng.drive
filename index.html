@@ -219,14 +219,15 @@ prog(10,'Loading physics');
 try{await babP}catch(e){prog(0,'Babylon.js failed to load from every source. Check your connection and reload the page.');console.error(e);return}
 /* ---- physics runs on its own thread (assets/physics-worker.js). This page renders, sends driver input and reads state snapshots ---- */
 const PS=[],hits=[],SNQ={lands:[],synth:[],ev:[]},SN={p:[0,0,0],q:[0,0,0,1],v:[0,0,0],w:[0,0,0],wh:new Float64Array(36),rpm:900,gear:0,run:1,fwE:0,steer:0,curG:0,steerSign:1,simT:0,deb:null,debIdx:new Map()};
-let physReady=false,physReadyCb=null,PWdone=null,stepWait=null,debId=1,PW;
+let PBE='js',physReady=false,physReadyCb=null,PWdone=null,stepWait=null,debId=1,PW;
 try{PW=new Worker('assets/physics-worker.js')}catch(e){prog(0,'The physics worker could not start ('+(e&&e.message||e)+').');console.error(e);return}
 const PWloaded=new Promise((ok,no)=>{PWdone=ok;PW.onerror=e=>{console.error('physics worker error',e);no(new Error(e.message||'physics worker failed to start'))}});
 PW.onmessage=e=>{const d=e.data;
  if(d.t==='snap'){SN.p=d.p;SN.q=d.q;SN.v=d.v;SN.w=d.w;SN.wh=d.wh;SN.rpm=d.rpm;SN.gear=d.gear;SN.run=d.run;SN.fwE=d.thr;SN.steer=d.steer;SN.curG=d.curG;SN.steerSign=d.steerSign;SN.simT=d.simT;SN.deb=d.deb;SN.debIdx.clear();for(let i=0;i<d.deb.length;i+=8)SN.debIdx.set(d.deb[i],i);
   for(const h of d.hits)if(hits.length<80)hits.push(h);SNQ.lands.push(...d.lands);SNQ.synth.push(...d.synth);SNQ.ev.push(...d.ev);if(d.nxw){NV.pos=d.nxw;NV.st=d.nst}if(d.lu){lu.set(d.lu);latDirty=true;SN.dmg=d.dmg;SN.att=d.att;SN.dmgNew=true}if(d.steps&&stepWait){const w=stepWait;stepWait=null;w()}}
  else if(d.t==='loaded')PWdone();
- else if(d.t==='ready'){physReady=true;if(physReadyCb)physReadyCb()}
+ else if(d.t==='ready'){PBE=d.be||'js';if(d.hz)FD=1/d.hz;physReady=true;if(physReadyCb)physReadyCb()}
+ else if(d.t==='hzchg'){FD=1/d.hz;toast('Physics rate lowered to '+d.hz+' Hz to keep up')}
  else if(d.t==='err')console.warn('physics:',d.m)};
 PW.postMessage({t:'load'});
 prog(30,'Building the world');
@@ -428,7 +429,7 @@ const vehMsg=()=>({t:'veh',veh:{vars:{...V().vars},mu:V().mu,tq:V().tq,awd:DRV.a
 function rebuildVehicle(){surfNow=[null,null,null,null];if(physReady)PW.postMessage(vehMsg())}
 function applySurf(i,sf){if(surfNow[i]===sf)return;surfNow[i]=sf;PW.postMessage({t:'mu',i,mu:SURF[sf].mu,roll:SURF[sf].roll})}
 function physInput(live,VS,TSc){PW.postMessage({t:'in',ts:TSc,paused:live?0:1,v:{live:live?1:0,thr:IN.thr,thrA:IN.thrA?1:0,brk:IN.brk,hand:IN.hand,steer:IN.steer,analog:IN.analog?1:0,gearSel,ign:ign?1:0,blocked:(fuel<=0||comps.eng.h<.06||temp>150)?1:0,pf:VS?VS.pf:1,sb:VS?VS.sb:0,bk:VS?VS.bk:1,clutchF,rollK}})}
-async function physStart(){await PWloaded;await new Promise(r=>{physReadyCb=r;PW.postMessage({t:'init',N,CS,HALF,pos:Float32Array.from(gp),statics:PS,spawn:[SX,Math.max(SY,H(SX,0)+.95)],jbeam:JBT,veh:vehMsg().veh})})}
+async function physStart(){await PWloaded;await new Promise(r=>{physReadyCb=r;PW.postMessage({t:'init',N,CS,HALF,pos:Float32Array.from(gp),statics:PS,spawn:[SX,Math.max(SY,H(SX,0)+.95)],jbeam:JBT,hz:S.phz||2000,veh:vehMsg().veh})})}
 function physTp(x,y,z,yaw,vx,vy,vz){PW.postMessage({t:'tp',x,y,z,yaw,vx:vx||0,vy:vy||0,vz:vz||0})}
 function physSteps(n){return new Promise(r=>{stepWait=r;PW.postMessage({t:'steps',n})})}
 // ---- truck visual: the Blender model (webng_truck.glb), parsed here so no glTF loader plugin is needed ----
@@ -805,10 +806,10 @@ function tab(t){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle(
  <div class="row"><label>Frame rate limit</label><select id="g3">${[[30,'30 FPS'],[60,'60 FPS (default)'],[0,'Unlimited']].map(([v,l])=>`<option value="${v}" ${S.fps===v?'selected':''}>${l}</option>`).join('')}</select></div>
  <div class="row"><label>Shadows</label><input id="g4" type="checkbox" ${S.shadows?'checked':''}></div>
  <div class="row"><label>Field of view<small id="g5v">${S.fov}°</small></label><input id="g5" type="range" min="55" max="95" value="${S.fov}"></div>
- <div class="row"><label>Gallery<small>Renders showcase images at top quality in a separate instance, so your world stays untouched</small></label><button class="btn" data-a="gallery">Open</button></div><div class="row"><label>Physics rate<small>Soft-body solver: 960 Hz, fixed</small></label></div><div class="row"><label>Renderer<small>Auto uses WebGPU when the browser supports it. Applies the next time freeroam starts</small></label><select id="g8"><option value="auto" ${S.renderer!=='webgl'&&S.renderer!=='webgpu'?'selected':''}>Auto (WebGPU if supported)</option><option value="webgpu" ${S.renderer==='webgpu'?'selected':''}>WebGPU</option><option value="webgl" ${S.renderer==='webgl'?'selected':''}>WebGL</option></select></div><div class="row"><label>Speed units</label><select id="g6">${['mph','kph'].map(u=>`<option ${S.units===u?'selected':''}>${u}</option>`).join('')}</select></div>`;
+ <div class="row"><label>Gallery<small>Renders showcase images at top quality in a separate instance, so your world stays untouched</small></label><button class="btn" data-a="gallery">Open</button></div><div class="row"><label>Physics rate<small>Soft-body solver. Higher is stiffer and steadier but uses more CPU; it lowers itself if the device cannot keep up</small></label><select id="g9">${[[1200,'1200 Hz'],[1500,'1500 Hz'],[2000,'2000 Hz (default)']].map(([v,l])=>`<option value="${v}" ${(S.phz||2000)===v?'selected':''}>${l}</option>`).join('')}</select></div><div class="row"><label>Renderer<small>Auto uses WebGPU when the browser supports it. Applies the next time freeroam starts</small></label><select id="g8"><option value="auto" ${S.renderer!=='webgl'&&S.renderer!=='webgpu'?'selected':''}>Auto (WebGPU if supported)</option><option value="webgpu" ${S.renderer==='webgpu'?'selected':''}>WebGPU</option><option value="webgl" ${S.renderer==='webgl'?'selected':''}>WebGL</option></select></div><div class="row"><label>Speed units</label><select id="g6">${['mph','kph'].map(u=>`<option ${S.units===u?'selected':''}>${u}</option>`).join('')}</select></div>`;
   $('g1').onchange=e=>{S.preset=e.target.value;const q=Q();S.scale=q.scale;S.shadows=q.shadows;gfxLater();tab('gfx')};
   $('g2').oninput=e=>{S.scale=+e.target.value;$('g2v').textContent=S.scale+'%';gfxLater()};$('g3').onchange=e=>{S.fps=+e.target.value};
-  $('g4').onchange=e=>{S.shadows=e.target.checked;gfxLater()};$('g5').oninput=e=>{S.fov=+e.target.value;$('g5v').textContent=S.fov+'°';gfxLater()};$('g6').onchange=e=>{S.units=e.target.value;save()};$('g8').onchange=e=>{S.renderer=e.target.value;save();toast('Renderer applies the next time freeroam starts')}}}
+  $('g4').onchange=e=>{S.shadows=e.target.checked;gfxLater()};$('g5').oninput=e=>{S.fov=+e.target.value;$('g5v').textContent=S.fov+'°';gfxLater()};$('g9').onchange=e=>{S.phz=+e.target.value;save();if(gameReady){FD=1/S.phz;PW.postMessage({t:'hz',hz:S.phz})}};$('g6').onchange=e=>{S.units=e.target.value;save()};$('g8').onchange=e=>{S.renderer=e.target.value;save();toast('Renderer applies the next time freeroam starts')}}}
 let ssao=null,probe=null,lastProbe=0,fxK=1,fxSig='',fxLevel=0;
 function disposeFx(){
  try{if(probe){for(const m of Object.values(G.__mats))m.reflectionTexture=null;probe.dispose()}}catch(e){console.warn('probe dispose',e)}probe=null;
@@ -868,7 +869,7 @@ let FD=1/240,MAXS=8;const rotv=(q,x,y,z)=>{const ux=q.y*z-q.z*y,uy=q.z*x-q.x*z,u
 const bq=new BABYLON.Quaternion();let spd=0,vf=0,stepN=0,wrC=0,wsp=0;const vyBuf=new Float32Array(32);
 function readBody(){const q=body.GetRotation();bq.set(q.GetX(),q.GetY(),q.GetZ(),q.GetW())}
 function wheelRpm(){let t=0,n=0;try{for(const i of(DRV.awd?[0,1,2,3]:[2,3])){t+=Math.abs(con.GetWheel(i).GetAngularVelocity());n++}}catch(e){return 0}return t/n*9.549}   // driven wheel speed, rad/s to rpm
-function setPhz(){FD=1/960;MAXS=40}   // the soft-body solver is tuned for a fixed 960 Hz step
+function setPhz(){FD=1/(S.phz||2000);MAXS=64}   // the soft-body solver is tuned for a fixed 960 Hz step
 setPhz();{wheelScale();await physStart();await physSteps(240);stripPanels();hudDrv()}
 {prog(94,'Warming up soft body');for(const P of panels){if(!P.on)continue;dent(P.c,[0,0,1],.05,.5,1,.75);P.act=true}for(let i=0;i<40;i++)softStep(.016);repair()}
 function respawnCheck(){const p=body.GetPosition();if(p.GetY()<-40||Math.abs(p.GetX())>HALF||Math.abs(p.GetZ())>HALF){resetTruck()}}
@@ -922,7 +923,7 @@ function frame(now){
  if(GP?.vibrationActuator&&now-lastRum>110&&!hold){const s=Math.max(rumble,T.slip>.5&&spd>4?.25:0);if(s>.04){try{GP.vibrationActuator.playEffect('dual-rumble',{duration:100,strongMagnitude:Math.min(1,s),weakMagnitude:Math.min(1,s*.7)})}catch(e2){}lastRum=now}}
  // HUD
  if(state!=='menu'){mmUpdate(px,pz,f);hudDrv();{let ws=0;try{for(let i=0;i<4;i++)ws+=Math.abs(con.GetWheel(i).GetAngularVelocity())}catch(e){}wsp+=(ws/4*vC.r-wsp)*.35}$('spd').textContent=Math.round(wsp*(S.units==='kph'?3.6:2.237));$('unit').textContent=S.units==='kph'?'km/h':'mph';$('gear').textContent=ARCADE?(gear<0?'R':gear===0?'N':gear):(gearSel<0?'R':gearSel===0?'N':'D'+curG);const r=clamp(T.rpm/8000,0,1)*100;if(Math.abs(r-gaugeP)>.5){gaugeP=r;$('rp').setAttribute('stroke-dasharray',r+' 100');$('rp').style.stroke=r>68?'#ff4a3a':''}
-  dmgPct=Math.min(100,dmgSum/14*100);$('dmg').textContent=`Body integrity ${Math.round(100-dmgPct)}%`;if(!(++fc%20))$('fps').textContent=Math.round(1000/ema)+' FPS · '+gpuMode+' · '+Math.round(1/FD)+' Hz physics · gen '+WG.how}
+  dmgPct=Math.min(100,dmgSum/14*100);$('dmg').textContent=`Body integrity ${Math.round(100-dmgPct)}%`;if(!(++fc%20))$('fps').textContent=Math.round(1000/ema)+' FPS · '+gpuMode+' · '+Math.round(1/FD)+' Hz physics ('+PBE+') · gen '+WG.how}
  // adaptive render scale (Auto preset only)
  if(S.preset==='auto'&&state==='play'&&!(fc%150)&&ema>(1000/(S.fps||60))*1.25&&S.scale>50){S.scale-=5;gfx()}
 }
